@@ -14,7 +14,7 @@
 org.jetbrains.mps.openapi.module.SRepository repo = jetbrains.mps.ide.project.ProjectHelper.getProjectRepository(com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects()[0]);
 // REQUIRED per run: set OUT_DIR to the absolute corpus directory, e.g.
 //   <TOOLKIT_DIR>/cache/<PROJECT_NAME>/export   (TOOLKIT_DIR = where the toolkit lives).
-java.nio.file.Path OUT_DIR = java.nio.file.Paths.get("SET_OUT_DIR_HERE");
+java.nio.file.Path OUT_DIR = java.nio.file.Paths.get("/home/friso/werk/mps-review-toolkit/cache/Alef-test/export");
 String[] SCOPE_MODULES = {};
 String[] ASPECTS = {"behavior", "typesystem", "constraints", "structure", "generator", "intentions", "actions", "plugin", "translator", "dataFlow", "feedback", "migration", "enumMigration", "linguistics", "projecthygiene", "findUsages"};
 int files = 0;

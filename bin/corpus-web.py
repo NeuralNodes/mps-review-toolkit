@@ -293,9 +293,12 @@ Steps:
 4. Scan for findings: python3 {toolkit}/bin/corpus-scan.py --corpus {corpus_root}
 5. Initialise the review state: python3 {toolkit}/bin/corpus-review.py --corpus {corpus_root} init
 {review_step}7. Export a report: python3 {toolkit}/bin/corpus-review.py --corpus {corpus_root} export --out {corpus_root}/report.md
-8. Tell me how to open the result. If the web server is NOT already running:
-   python3 {toolkit}/bin/corpus-web.py --corpus {corpus_root}
-   then open http://localhost:8765 and use the Findings tab (filter source=review for the verified findings). If port 8765 is already occupied, a server is running and reads review.json live — just open the URL (do not start a second instance).
+8. Tell me how to open the result. A web server serves ONE corpus, so check which corpus a running server serves:
+   curl -s http://localhost:8765/api/stats   # read the "corpusDir" field
+   - If it matches {corpus_root}, just open http://localhost:8765 (it reads review.json live; no restart needed).
+   - If no server is running, OR it serves a DIFFERENT corpus, start one for THIS corpus on a free port:
+     python3 {toolkit}/bin/corpus-web.py --corpus {corpus_root} --port 8766
+     then open that port's URL. Use the Findings tab (filter source=review for the verified findings). Multiple corpora each need their own server instance/port.
 
 Finish with a summary: counts by severity (P1/P2/P3), the confirmed defects, and the report location.
 """
@@ -473,7 +476,14 @@ def main():
         sys.exit(f"No manifest.json in {root}; is this a generated corpus?")
 
     mcp = MCPClient(args.mcp_url)
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(corpus, mcp, args.project))
+    try:
+        server = ThreadingHTTPServer((args.host, args.port), make_handler(corpus, mcp, args.project))
+    except OSError as exc:
+        sys.exit(f"Cannot bind {args.host}:{args.port} ({exc}).\n"
+                 f"A server may already be running. Check which corpus it serves:\n"
+                 f"  curl -s http://{args.host}:{args.port}/api/stats   # read the corpusDir field\n"
+                 f"If it serves a DIFFERENT corpus, start this one on a free port:\n"
+                 f"  python3 bin/corpus-web.py --corpus {root} --port {args.port + 1}")
     url = f"http://{args.host}:{args.port}"
     print(f"MPS Review Toolkit — web interface")
     print(f"  corpus : {root}  ({len(corpus.manifest())} roots)")

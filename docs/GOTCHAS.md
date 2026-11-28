@@ -47,6 +47,12 @@
 - `print_node` `format` is `"PLAIN TEXT"` (with a **space**, not `PLAIN_TEXT`); also `JSON` / `HTML`.
 - `query_nodes`: `operation` is a **top-level** argument; the rest goes in `parameters`. FIND_INSTANCES
   rejects `names`; filter by property with `propertyFilter:{"name":...,"value":...}`.
+- `read_ide_log`: `lines` tails the raw log **before** grep; it does not cap the number of matched
+  records (so `lines:5` and `lines:20` can return the same matches).
+- `check_root_node_problems` on a **root** with `perRoot:true` can report "no problems" while a warning
+  lives on a **descendant leaf** node (e.g. a cast). To surface it, check the specific child node ref.
+- `resolve_default_corpus()` (used by the CLI tools when `--corpus` is omitted) **exits** if several
+  corpora exist under `cache/`. Always pass `--corpus` when you have more than one.
 - `mps_mcp_list_open_projects` itself may demand `projectPath`; without it the error text lists the
   open projects (use that path). Chicken-and-egg, rescued by the error message.
 - `parse_java_and_insert` may report **benign** checker errors on insert (e.g. `Paths.get` overload
@@ -72,6 +78,21 @@ python3 bin/mcp-call.py <tool> --args-file args.json --project /path/to/project
 `~/.pi/agent/mcp.json` (`mcpServers.mps.url`) > `ss -tlnp | grep -i mps` (the MPS listening port) >
 default `http://127.0.0.1:64342/stream`. The bridge speaks MCP Streamable HTTP (initialize →
 notifications/initialized → tools/call, with the `mcp-session-id` header).
+
+## Multiple corpora & web servers
+
+Each corpus (`cache/<project>/export`) is independent. **A `corpus-web.py` instance serves ONE
+corpus.** With several corpora:
+
+- Check which corpus a running server serves: `curl -s http://localhost:8765/api/stats` → `corpusDir`.
+- If it matches yours, just open the URL (it reads `review.json` live). If it serves a **different**
+  corpus (or none runs), start one for your corpus on a free port:
+  `python3 bin/corpus-web.py --corpus cache/<project>/export --port 8766`.
+- A occupied port prints a helpful message (not a traceback) suggesting the check + a free port.
+- The CLI tools need `--corpus` when several corpora exist (auto-detect exits otherwise).
+- Keep verification scratch (args JSON, logs) **outside** the corpus dir (e.g. `cache/<project>/work/`);
+  the scan is manifest-driven so stray files in the corpus do not pollute a re-scan, but a separate
+  scratch dir is cleaner.
 
 ## Analysis on the AST
 

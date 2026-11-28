@@ -115,6 +115,8 @@ def main():
     ap.add_argument("--out", default=None, help="output curated.json (default: <corpus>/curated.json)")
     ap.add_argument("--corpus", default=None, help="corpus dir (for --merge / default out)")
     ap.add_argument("--merge", action="store_true", help="merge into review.json instead of a separate file")
+    ap.add_argument("--status", choices=["open", "confirmed", "false-positive", "fixed", "wontfix"],
+                    default=None, help="initial status for imported findings (default: open)")
     args = ap.parse_args()
     if not os.path.isfile(args.doc):
         sys.exit(f"Not found: {args.doc}")
@@ -123,6 +125,8 @@ def main():
     stem = os.path.splitext(review_doc)[0]
     for f in findings:
         f["reviewDoc"] = review_doc
+        if args.status:
+            f["status"] = args.status
     corpus = os.path.abspath(args.corpus or resolve_default_corpus())
     if args.merge:
         sys.path.insert(0, HERE)
