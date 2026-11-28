@@ -58,18 +58,27 @@ rg "getEnum" cache/<project>/export/ -l
 For interactive searching/browsing (no terminal needed):
 
 ```bash
+python3 bin/corpus-scan.py                         # generate findings.json (for the Findings tab)
 python3 bin/corpus-web.py                          # http://localhost:8765
 python3 bin/corpus-web.py --corpus cache/<project>/export --port 8765
+python3 bin/corpus-web.py --project /path/to/mps/project   # for 'Open in MPS' (else auto-detect)
+python3 bin/corpus-web.py --mcp-url http://127.0.0.1:64342/stream  # MCP port is IDE-bound
 python3 bin/corpus-web.py --host 0.0.0.0           # expose on the network (careful)
 ```
 
 - **Search** tab: regex or literal, filter by module/concept, highlighted hits; click a hit to view.
 - **Browse** tab: module → model → root tree; click a root to view.
-- **Viewer**: full PLAIN TEXT with line numbers; the match line is highlighted and scrolled into view.
-- Every hit/root shows its **node reference** with a copy button → paste into the MPS Console or
-  use with MCP to find the node back in MPS.
+- **Findings** tab: logic-pattern findings from `corpus-scan.py` (empty/swallowing/stacktrace-only/
+  broad catches, TODO/FIXME, constant ifs, debug prints, hardcoded colors), each with a severity
+  (P1/P2/P3); filter by pattern/severity/module; click to view the node.
+- **Viewer**: full PLAIN TEXT with line numbers, syntax highlighting, and a clickable method outline;
+  the match line is highlighted and scrolled into view.
+- **Open in MPS**: opens the node in the MPS editor via the MCP server (`mps_mcp_open_node`). The
+  project is auto-detected from the open projects, or set with `--project`. Every hit/root also has
+  a **copy node ref** button for the MPS Console.
 
 Read-only, Python 3 stdlib only, localhost by default. Reads the same corpus as `corpus-grep.py`.
+'Open in MPS' needs the MPS MCP server running; the rest works without MCP.
 
 ## From hit to model
 

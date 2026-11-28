@@ -6,69 +6,77 @@
 <title>MPS Review Toolkit</title>
 <style>
   :root {
-    --bg: #1e1f22; --panel: #2b2d30; --panel2: #232529; --border: #393b40;
-    --fg: #dfe1e5; --muted: #9da0a8; --accent: #6c9bd8; --accent2: #82aaff;
-    --hit: #3a3f2a; --hitline: #5c6b3a; --badge: #34363b; --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+    --bg:#1e1f22; --panel:#2b2d30; --panel2:#232529; --border:#393b40;
+    --fg:#dfe1e5; --muted:#9da0a8; --accent:#6c9bd8; --accent2:#82aaff;
+    --hit:#3a3f2a; --hitline:#5c6b3a; --badge:#34363b;
+    --kw:#cc7832; --str:#6a8759; --num:#6897bb; --typ:#a9b7c6; --fn:#ffc66d; --cmt:#808080;
+    --p1:#e06c75; --p2:#e5c07b; --p3:#9da0a8;
+    --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-  header { padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
-  header .stats { color: var(--muted); font-size: 13px; }
-  header .dir { color: var(--muted); font-size: 12px; font-family: var(--mono); margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  nav { display: flex; gap: 4px; padding: 8px 18px 0; background: var(--panel); border-bottom: 1px solid var(--border); }
-  nav button { background: none; border: none; color: var(--muted); padding: 8px 16px; cursor: pointer; font-size: 14px; border-bottom: 2px solid transparent; }
-  nav button.active { color: var(--fg); border-bottom-color: var(--accent); }
-  main { display: grid; grid-template-columns: minmax(340px, 42%) 1fr; height: calc(100vh - 92px); }
-  #left { border-right: 1px solid var(--border); overflow-y: auto; background: var(--panel2); }
-  #viewer { overflow-y: auto; }
-  .searchbar { padding: 12px; position: sticky; top: 0; background: var(--panel2); border-bottom: 1px solid var(--border); z-index: 2; }
-  .searchbar input[type=text] { width: 100%; padding: 9px 12px; background: var(--bg); border: 1px solid var(--border); color: var(--fg); border-radius: 6px; font-family: var(--mono); font-size: 14px; }
-  .searchbar input[type=text]:focus { outline: none; border-color: var(--accent); }
-  .filters { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
-  .filters select { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px; font-size: 12px; max-width: 180px; }
-  .filters label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .filters button { background: var(--accent); color: #fff; border: none; border-radius: 5px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
-  .meta { color: var(--muted); font-size: 12px; padding: 6px 12px; }
-  .hit { padding: 8px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
-  .hit:hover { background: var(--panel); }
-  .hit.active { background: var(--hit); }
-  .hit .loc { font-family: var(--mono); font-size: 12px; color: var(--accent2); }
-  .hit .snippet { font-family: var(--mono); font-size: 12.5px; color: var(--fg); white-space: pre-wrap; word-break: break-word; margin: 3px 0; }
-  .hit .snippet mark { background: var(--hitline); color: #fff; border-radius: 2px; }
-  .badges { display: flex; gap: 5px; flex-wrap: wrap; }
-  .badge { background: var(--badge); color: var(--muted); font-size: 11px; padding: 1px 7px; border-radius: 9px; }
-  .ref { font-family: var(--mono); font-size: 11px; color: var(--muted); word-break: break-all; }
-  .copy { background: var(--badge); color: var(--accent2); border: 1px solid var(--border); border-radius: 4px; font-size: 11px; padding: 1px 7px; cursor: pointer; }
-  .copy:hover { border-color: var(--accent); }
-  /* browse tree */
-  .tree { padding: 8px 0; }
-  .tnode { user-select: none; }
-  .tlabel { padding: 4px 12px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
-  .tlabel:hover { background: var(--panel); }
-  .tlabel .caret { color: var(--muted); width: 12px; font-size: 10px; }
-  .tlabel .count { color: var(--muted); font-size: 11px; margin-left: auto; }
-  .tchildren { margin-left: 16px; }
-  .tleaf { padding: 3px 12px 3px 30px; cursor: pointer; font-family: var(--mono); font-size: 12.5px; color: var(--fg); display: flex; gap: 8px; }
-  .tleaf:hover { background: var(--panel); }
-  .tleaf.active { background: var(--hit); }
-  .tleaf .concept { color: var(--muted); font-size: 11px; margin-left: auto; }
-  .hidden { display: none; }
-  /* viewer */
-  .vempty { color: var(--muted); padding: 40px; text-align: center; }
-  .vhead { padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; }
-  .vhead h2 { margin: 0 0 4px; font-size: 15px; font-family: var(--mono); }
-  .vhead .vmeta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
-  .vhead .refrow { display: flex; gap: 8px; align-items: center; }
-  .code { font-family: var(--mono); font-size: 13px; line-height: 1.55; padding: 8px 0; }
-  .cline { display: flex; white-space: pre; }
-  .cline .ln { width: 52px; flex: none; text-align: right; padding-right: 14px; color: #5c5f66; user-select: none; }
-  .cline .tx { white-space: pre-wrap; word-break: break-word; padding-right: 16px; }
-  .cline.hl { background: var(--hit); }
-  .cline.hl .ln { color: var(--accent2); }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 8px 18px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .toast.show { opacity: 1; }
-  a { color: var(--accent2); }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+  header{padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
+  header h1{font-size:16px;margin:0;font-weight:600;}
+  header .stats{color:var(--muted);font-size:13px;}
+  header .dir{color:var(--muted);font-size:12px;font-family:var(--mono);margin-left:auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  nav{display:flex;gap:4px;padding:8px 18px 0;background:var(--panel);border-bottom:1px solid var(--border);}
+  nav button{background:none;border:none;color:var(--muted);padding:8px 16px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent;}
+  nav button.active{color:var(--fg);border-bottom-color:var(--accent);}
+  nav button .cnt{font-size:11px;color:var(--muted);}
+  main{display:grid;grid-template-columns:minmax(360px,44%) 1fr;height:calc(100vh - 92px);}
+  #left{border-right:1px solid var(--border);overflow-y:auto;background:var(--panel2);}
+  #viewer{overflow-y:auto;}
+  .bar{padding:12px;position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--border);z-index:2;}
+  .bar input[type=text]{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);color:var(--fg);border-radius:6px;font-family:var(--mono);font-size:14px;}
+  .bar input[type=text]:focus{outline:none;border-color:var(--accent);}
+  .filters{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;}
+  .filters select{background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:12px;max-width:190px;}
+  .filters label{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;}
+  .filters button{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:6px 14px;cursor:pointer;font-size:13px;}
+  .meta{color:var(--muted);font-size:12px;padding:6px 12px;}
+  .hit,.finding{padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;}
+  .hit:hover,.finding:hover{background:var(--panel);}
+  .hit.active,.finding.active{background:var(--hit);}
+  .loc{font-family:var(--mono);font-size:12px;color:var(--accent2);}
+  .snippet{font-family:var(--mono);font-size:12.5px;color:var(--fg);white-space:pre-wrap;word-break:break-word;margin:3px 0;}
+  .snippet mark{background:var(--hitline);color:#fff;border-radius:2px;}
+  .badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+  .badge{background:var(--badge);color:var(--muted);font-size:11px;padding:1px 7px;border-radius:9px;}
+  .sev{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;color:#1e1f22;}
+  .sev.P1{background:var(--p1);} .sev.P2{background:var(--p2);} .sev.P3{background:var(--p3);}
+  .ref{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;}
+  .mini{background:var(--badge);color:var(--accent2);border:1px solid var(--border);border-radius:4px;font-size:11px;padding:1px 7px;cursor:pointer;}
+  .mini:hover{border-color:var(--accent);}
+  .mini.open{color:#98c379;}
+  .tree{padding:8px 0;}
+  .tlabel{padding:4px 12px;cursor:pointer;display:flex;gap:6px;align-items:center;}
+  .tlabel:hover{background:var(--panel);}
+  .tlabel .caret{color:var(--muted);width:12px;font-size:10px;}
+  .tlabel .count{color:var(--muted);font-size:11px;margin-left:auto;}
+  .tchildren{margin-left:16px;}
+  .tleaf{padding:3px 12px 3px 30px;cursor:pointer;font-family:var(--mono);font-size:12.5px;display:flex;gap:8px;}
+  .tleaf:hover{background:var(--panel);}
+  .tleaf.active{background:var(--hit);}
+  .tleaf .concept{color:var(--muted);font-size:11px;margin-left:auto;}
+  .hidden{display:none;}
+  .vempty{color:var(--muted);padding:40px;text-align:center;}
+  .vhead{padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;}
+  .vhead h2{margin:0 0 4px;font-size:15px;font-family:var(--mono);}
+  .vhead .vmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;}
+  .vhead .refrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .outline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .outline button{background:var(--bg);color:var(--accent2);border:1px solid var(--border);border-radius:4px;font-size:11px;font-family:var(--mono);padding:2px 8px;cursor:pointer;}
+  .outline button:hover{border-color:var(--accent);}
+  .code{font-family:var(--mono);font-size:13px;line-height:1.55;padding:8px 0;}
+  .cline{display:flex;white-space:pre;}
+  .cline .ln{width:52px;flex:none;text-align:right;padding-right:14px;color:#5c5f66;user-select:none;}
+  .cline .tx{white-space:pre-wrap;word-break:break-word;padding-right:16px;}
+  .cline.hl{background:var(--hit);}
+  .cline.hl .ln{color:var(--accent2);}
+  .kw{color:var(--kw);} .str{color:var(--str);} .num{color:var(--num);} .typ{color:var(--typ);} .fn{color:var(--fn);} .cmt{color:var(--cmt);font-style:italic;}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;}
+  .toast.show{opacity:1;}
+  .toast.err{background:var(--p1);}
 </style>
 </head>
 <body>
@@ -80,11 +88,12 @@
 <nav>
   <button id="tabSearch" class="active" onclick="showTab('search')">Search</button>
   <button id="tabBrowse" onclick="showTab('browse')">Browse</button>
+  <button id="tabFindings" onclick="showTab('findings')">Findings <span class="cnt" id="findCnt"></span></button>
 </nav>
 <main>
   <section id="left">
     <div id="searchPanel">
-      <div class="searchbar">
+      <div class="bar">
         <input type="text" id="q" placeholder="Search the corpus (regex)…" autofocus>
         <div class="filters">
           <select id="fModule"><option value="">all modules</option></select>
@@ -101,138 +110,198 @@
       <div class="meta">Browse modules → models → roots. Click a root to view it.</div>
       <div class="tree" id="tree"></div>
     </div>
+    <div id="findingsPanel" class="hidden">
+      <div class="bar">
+        <div class="filters">
+          <select id="ffPattern"><option value="">all patterns</option></select>
+          <select id="ffSev"><option value="">all severities</option><option>P1</option><option>P2</option><option>P3</option></select>
+          <select id="ffModule"><option value="">all modules</option></select>
+          <button onclick="renderFindings()">Filter</button>
+        </div>
+      </div>
+      <div class="meta" id="findMeta"></div>
+      <div id="findList"></div>
+    </div>
   </section>
   <section id="viewer">
-    <div class="vempty" id="vempty">Select a search hit or a root to view its PLAIN TEXT projection.<br><br>
-      Every node shows its <b>node reference</b> — copy it to find the node back in MPS<br>
-      (paste into the MPS Console, or use it with the MCP tools).</div>
+    <div class="vempty" id="vempty">Select a search hit, finding, or root to view its PLAIN TEXT projection.<br><br>
+      Use <b>Open in MPS</b> to jump to the node in the editor, or <b>copy ref</b> to paste into the MPS Console.</div>
     <div id="vcontent" class="hidden"></div>
   </section>
 </main>
 <div class="toast" id="toast">Copied</div>
 
 <script>
-const $ = id => document.getElementById(id);
-let currentFile = null;
+const $=id=>document.getElementById(id);
+let FINDINGS=[];
 
-function esc(s){ return (s||"").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1200); }
-
-function copyRef(ref){
-  navigator.clipboard.writeText(ref).then(()=>toast("Node ref copied")).catch(()=>{
-    const ta=document.createElement('textarea'); ta.value=ref; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove(); toast("Node ref copied");
-  });
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function toast(msg,err){const t=$('toast');t.textContent=msg;t.classList.toggle('err',!!err);t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+function copyRef(ref){navigator.clipboard.writeText(ref).then(()=>toast("Node ref copied")).catch(()=>{const ta=document.createElement('textarea');ta.value=ref;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast("Node ref copied");});}
+async function openInMps(ref){
+  toast("Opening in MPS…");
+  try{
+    const r=await (await fetch('/api/open?ref='+encodeURIComponent(ref))).json();
+    if(r.ok) toast("Opened in MPS"); else toast("Open failed: "+(r.error||"unknown"),true);
+  }catch(e){toast("Open failed: "+e,true);}
 }
 
 function showTab(which){
-  $('tabSearch').classList.toggle('active', which==='search');
-  $('tabBrowse').classList.toggle('active', which==='browse');
-  $('searchPanel').classList.toggle('hidden', which!=='search');
-  $('browsePanel').classList.toggle('hidden', which!=='browse');
+  ['search','browse','findings'].forEach(w=>{
+    $('tab'+w[0].toUpperCase()+w.slice(1)).classList.toggle('active',w===which);
+    $(w+'Panel').classList.toggle('hidden',w!==which);
+  });
   if(which==='browse' && !$('tree').dataset.loaded) loadTree();
+  if(which==='findings' && !FINDINGS.length) loadFindings();
 }
 
 async function loadStats(){
-  const s = await (await fetch('/api/stats')).json();
-  $('stats').textContent = `${s.totalRoots} roots · ${s.totalModules} modules`;
-  $('dir').textContent = s.corpusDir;
-  $('dir').title = s.corpusDir;
+  const s=await (await fetch('/api/stats')).json();
+  $('stats').textContent=`${s.totalRoots} roots · ${s.totalModules} modules`;
+  $('dir').textContent=s.corpusDir; $('dir').title=s.corpusDir;
   const fm=$('fModule'); fm.innerHTML='<option value="">all modules</option>';
-  s.modules.forEach(m=>{ const o=document.createElement('option'); o.value=m.name; o.textContent=`${m.name} (${m.roots})`; fm.appendChild(o); });
-  const fc=$('fConcept'); fc.innerHTML='<option value="">all concepts</option>';
-  s.topConcepts.forEach(c=>{ const o=document.createElement('option'); o.value=c.concept; o.textContent=`${c.concept} (${c.count})`; fc.appendChild(o); });
+  const ffm=$('ffModule'); ffm.innerHTML='<option value="">all modules</option>';
+  s.modules.forEach(m=>{
+    let o=document.createElement('option');o.value=m.name;o.textContent=`${m.name} (${m.roots})`;fm.appendChild(o);
+    let o2=o.cloneNode(true);ffm.appendChild(o2);
+  });
+  const fc=$('fConcept');fc.innerHTML='<option value="">all concepts</option>';
+  s.topConcepts.forEach(c=>{const o=document.createElement('option');o.value=c.concept;o.textContent=`${c.concept} (${c.count})`;fc.appendChild(o);});
 }
 
-function highlight(text, q, literal, ic){
-  if(!q) return esc(text);
-  try{
-    const flags = ic ? 'gi' : 'g';
-    const re = new RegExp(literal ? q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') : q, flags);
-    let out='', last=0, m;
-    while((m=re.exec(text))!==null){
-      out += esc(text.slice(last,m.index)) + '<mark>'+esc(m[0])+'</mark>';
-      last = m.index + m[0].length;
-      if(m[0].length===0) re.lastIndex++;
-    }
-    return out + esc(text.slice(last));
-  }catch(e){ return esc(text); }
+const KW=new Set("concept behavior public private protected virtual static abstract return if else for while do try catch throw throws new null true false boolean string int long void double float char overrides constructor extends implements this super instanceof switch case default break continue final class interface enum action required always visible override".split(" "));
+function hl(line){
+  let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*)|(\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*)|([\s\S])/g;let m;
+  while((m=re.exec(line))){
+    if(m[1])out+='<span class="str">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="cmt">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="num">'+esc(m[3])+'</span>';
+    else if(m[4]){const w=m[4];const nx=line[re.lastIndex];
+      if(KW.has(w))out+='<span class="kw">'+esc(w)+'</span>';
+      else if(nx==='(')out+='<span class="fn">'+esc(w)+'</span>';
+      else if(/^[A-Z]/.test(w))out+='<span class="typ">'+esc(w)+'</span>';
+      else out+=esc(w);
+    } else out+=esc(m[5]);
+  }
+  return out;
+}
+function highlight(text,q,literal,ic){
+  if(!q)return esc(text);
+  try{const flags=ic?'gi':'g';const re=new RegExp(literal?q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):q,flags);
+    let out='',last=0,m;while((m=re.exec(text))!==null){out+=esc(text.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;}
+    return out+esc(text.slice(last));
+  }catch(e){return esc(text);}
+}
+function methodOutline(lines){
+  const out=[];const skip=new Set(["if","for","while","catch","switch","return","new","throw"]);
+  lines.forEach((l,i)=>{const t=l.trim();
+    if(!/^(public|private|protected|virtual|static|constructor|override|isApplicable|execute)/.test(t) && !t.includes('->'))return;
+    let name=null;const arrow=t.match(/^([A-Za-z_$][\w$]*)\s*\(/);const typed=t.match(/\b([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?:->[^{]*)?\{?\s*$/);
+    if(arrow&&(t.includes('->')||t.startsWith('constructor')))name=arrow[1];else if(typed)name=typed[1];
+    if(name&&!skip.has(name))out.push({name,line:i+1});
+  });
+  return out;
 }
 
 async function doSearch(){
   const q=$('q').value;
-  const params=new URLSearchParams({q, module:$('fModule').value, concept:$('fConcept').value,
-    literal:$('fLiteral').checked?'1':'0', ignorecase:$('fCase').checked?'1':'0', max:'300'});
-  $('searchMeta').textContent='searching…';
-  $('results').innerHTML='';
-  const r = await (await fetch('/api/search?'+params)).json();
-  if(r.error){ $('searchMeta').textContent=r.error; return; }
-  $('searchMeta').textContent = `${r.total} hits${r.truncated?' (showing first 300)':''}`;
-  const ic=$('fCase').checked, lit=$('fLiteral').checked;
+  const params=new URLSearchParams({q,module:$('fModule').value,concept:$('fConcept').value,literal:$('fLiteral').checked?'1':'0',ignorecase:$('fCase').checked?'1':'0',max:'300'});
+  $('searchMeta').textContent='searching…';$('results').innerHTML='';
+  const r=await (await fetch('/api/search?'+params)).json();
+  if(r.error){$('searchMeta').textContent=r.error;return;}
+  $('searchMeta').textContent=`${r.total} hits${r.truncated?' (showing first 300)':''}`;
+  const ic=$('fCase').checked,lit=$('fLiteral').checked;
   r.hits.forEach(h=>{
-    const d=document.createElement('div'); d.className='hit';
-    d.innerHTML = `<div class="loc">${esc(h.file)}:${h.line}</div>
+    const d=document.createElement('div');d.className='hit';
+    d.innerHTML=`<div class="loc">${esc(h.file)}:${h.line}</div>
       <div class="snippet">${highlight(h.text,q,lit,ic)}</div>
       <div class="badges"><span class="badge">${esc(h.module)}</span><span class="badge">${esc(h.concept)}</span>
-      <button class="copy" onclick="event.stopPropagation();copyRef('${esc(h.ref)}')">copy ref</button></div>`;
-    d.onclick=()=>{ document.querySelectorAll('.hit.active').forEach(x=>x.classList.remove('active')); d.classList.add('active'); openFile(h.file,h.line); };
+      <button class="mini" onclick="event.stopPropagation();copyRef('${esc(h.ref)}')">copy ref</button>
+      <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(h.ref)}')">open in MPS</button></div>`;
+    d.onclick=()=>{document.querySelectorAll('.hit.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');openFile(h.file,h.line);};
     $('results').appendChild(d);
   });
 }
 
-async function loadTree(){
-  const t = await (await fetch('/api/tree')).json();
-  const root=$('tree'); root.innerHTML=''; root.dataset.loaded='1';
-  t.forEach(mod=>{
-    const node=document.createElement('div'); node.className='tnode';
-    const total=mod.models.reduce((a,m)=>a+m.roots.length,0);
-    const label=document.createElement('div'); label.className='tlabel';
-    label.innerHTML=`<span class="caret">▶</span><b>${esc(mod.module)}</b><span class="count">${total}</span>`;
-    const children=document.createElement('div'); children.className='tchildren hidden';
-    mod.models.forEach(mo=>{
-      const mnode=document.createElement('div'); mnode.className='tnode';
-      const mlabel=document.createElement('div'); mlabel.className='tlabel';
-      mlabel.innerHTML=`<span class="caret">▶</span>${esc(mo.model)}<span class="count">${mo.roots.length}</span>`;
-      const mchildren=document.createElement('div'); mchildren.className='tchildren hidden';
-      mo.roots.forEach(rt=>{
-        const leaf=document.createElement('div'); leaf.className='tleaf';
-        leaf.innerHTML=`<span>${esc(rt.name)}</span><span class="concept">${esc(rt.concept)}</span>`;
-        leaf.onclick=(e)=>{ e.stopPropagation(); document.querySelectorAll('.tleaf.active').forEach(x=>x.classList.remove('active')); leaf.classList.add('active'); openFile(rt.file,null); };
-        mchildren.appendChild(leaf);
-      });
-      mlabel.onclick=(e)=>{ e.stopPropagation(); mchildren.classList.toggle('hidden'); mlabel.querySelector('.caret').textContent=mchildren.classList.contains('hidden')?'▶':'▼'; };
-      mnode.appendChild(mlabel); mnode.appendChild(mchildren); children.appendChild(mnode);
-    });
-    label.onclick=()=>{ children.classList.toggle('hidden'); label.querySelector('.caret').textContent=children.classList.contains('hidden')?'▶':'▼'; };
-    node.appendChild(label); node.appendChild(children); root.appendChild(node);
+async function loadFindings(){
+  const r=await (await fetch('/api/findings')).json();
+  FINDINGS=r.findings||[];
+  $('findCnt').textContent=FINDINGS.length?`(${FINDINGS.length})`:'';
+  const fp=$('ffPattern');fp.innerHTML='<option value="">all patterns</option>';
+  const pats=[...new Set(FINDINGS.map(f=>f.pattern))].sort();
+  pats.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(FINDINGS.find(f=>f.pattern===p).label||p);fp.appendChild(o);});
+  if(!FINDINGS.length){$('findMeta').textContent=r.note||'No findings.';}
+  renderFindings();
+}
+function renderFindings(){
+  const pat=$('ffPattern').value,sev=$('ffSev').value,mod=$('ffModule').value;
+  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&(!sev||f.severity===sev)&&(!mod||f.module===mod));
+  $('findMeta').textContent=`${list.length} of ${FINDINGS.length} findings`;
+  const fl=$('findList');fl.innerHTML='';
+  list.forEach(f=>{
+    const d=document.createElement('div');d.className='finding';
+    d.innerHTML=`<div class="badges"><span class="sev ${f.severity}">${f.severity}</span><span class="badge">${esc(f.label)}</span>
+      <span class="loc">${esc(f.file)}:${f.line}</span></div>
+      <div class="snippet">${esc(f.snippet)}</div>
+      <div class="badges"><span class="badge">${esc(f.module)}</span><span class="badge">${esc(f.concept)}</span>
+      <button class="mini" onclick="event.stopPropagation();copyRef('${esc(f.ref)}')">copy ref</button>
+      <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(f.ref)}')">open in MPS</button></div>`;
+    d.onclick=()=>{document.querySelectorAll('.finding.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');openFile(f.file,f.line);};
+    fl.appendChild(d);
   });
 }
 
-async function openFile(rel, line){
-  const f = await (await fetch('/api/file?path='+encodeURIComponent(rel))).json();
-  if(f.error){ return; }
-  currentFile=rel;
-  $('vempty').classList.add('hidden');
-  const vc=$('vcontent'); vc.classList.remove('hidden');
-  const lines=f.text.split('\n');
-  let code='';
-  lines.forEach((tx,i)=>{
-    const n=i+1;
-    code+=`<div class="cline${n===line?' hl':''}" id="L${n}"><span class="ln">${n}</span><span class="tx">${esc(tx)||' '}</span></div>`;
+async function loadTree(){
+  const t=await (await fetch('/api/tree')).json();
+  const root=$('tree');root.innerHTML='';root.dataset.loaded='1';
+  t.forEach(mod=>{
+    const node=document.createElement('div');
+    const total=mod.models.reduce((a,m)=>a+m.roots.length,0);
+    const label=document.createElement('div');label.className='tlabel';
+    label.innerHTML=`<span class="caret">▶</span><b>${esc(mod.module)}</b><span class="count">${total}</span>`;
+    const children=document.createElement('div');children.className='tchildren hidden';
+    mod.models.forEach(mo=>{
+      const mnode=document.createElement('div');
+      const mlabel=document.createElement('div');mlabel.className='tlabel';
+      mlabel.innerHTML=`<span class="caret">▶</span>${esc(mo.model)}<span class="count">${mo.roots.length}</span>`;
+      const mchildren=document.createElement('div');mchildren.className='tchildren hidden';
+      mo.roots.forEach(rt=>{
+        const leaf=document.createElement('div');leaf.className='tleaf';
+        leaf.innerHTML=`<span>${esc(rt.name)}</span><span class="concept">${esc(rt.concept)}</span>`;
+        leaf.onclick=e=>{e.stopPropagation();document.querySelectorAll('.tleaf.active').forEach(x=>x.classList.remove('active'));leaf.classList.add('active');openFile(rt.file,null);};
+        mchildren.appendChild(leaf);
+      });
+      mlabel.onclick=e=>{e.stopPropagation();mchildren.classList.toggle('hidden');mlabel.querySelector('.caret').textContent=mchildren.classList.contains('hidden')?'▶':'▼';};
+      mnode.appendChild(mlabel);mnode.appendChild(mchildren);children.appendChild(mnode);
+    });
+    label.onclick=()=>{children.classList.toggle('hidden');label.querySelector('.caret').textContent=children.classList.contains('hidden')?'▶':'▼';};
+    node.appendChild(label);node.appendChild(children);root.appendChild(node);
   });
+}
+
+async function openFile(rel,line){
+  const f=await (await fetch('/api/file?path='+encodeURIComponent(rel))).json();
+  if(f.error)return;
+  $('vempty').classList.add('hidden');
+  const vc=$('vcontent');vc.classList.remove('hidden');
+  const lines=f.text.split('\n');
+  const outline=methodOutline(lines);
+  let code='';
+  lines.forEach((tx,i)=>{const n=i+1;code+=`<div class="cline${n===line?' hl':''}" id="L${n}"><span class="ln">${n}</span><span class="tx">${hl(tx)||' '}</span></div>`;});
+  const ol=outline.map(o=>`<button onclick="document.getElementById('L${o.line}').scrollIntoView({block:'center'})">${esc(o.name)}</button>`).join('');
   vc.innerHTML=`<div class="vhead">
       <h2>${esc(f.name||rel)}</h2>
       <div class="vmeta"><span class="badge">${esc(f.module||'')}</span><span class="badge">${esc(f.model||'')}</span><span class="badge">${esc(f.concept||'')}</span></div>
       <div class="refrow"><span class="ref">${esc(f.ref||'')}</span>
-        <button class="copy" onclick="copyRef('${esc(f.ref||'')}')">copy node ref</button></div>
+        <button class="mini" onclick="copyRef('${esc(f.ref||'')}')">copy ref</button>
+        <button class="mini open" onclick="openInMps('${esc(f.ref||'')}')">Open in MPS</button></div>
+      ${ol?`<div class="outline">${ol}</div>`:''}
     </div>
     <div class="code">${code}</div>`;
-  if(line){ const el=$('L'+line); if(el) el.scrollIntoView({block:'center'}); }
-  else vc.scrollTop=0;
+  if(line){const el=$('L'+line);if(el)el.scrollIntoView({block:'center'});}else vc.scrollTop=0;
 }
 
-$('q').addEventListener('keydown', e=>{ if(e.key==='Enter') doSearch(); });
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 loadStats();
 </script>
 </body>

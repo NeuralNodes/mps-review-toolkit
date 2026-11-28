@@ -56,7 +56,8 @@ mps-review-toolkit/
 ├── LOAD-PROMPT.md       ★ paste this into a harness to load the toolkit (any project/branch)
 ├── bin/
 │   ├── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
-│   └── corpus-web.py    local web interface (search / browse / view, no deps)
+│   ├── corpus-scan.py   scan the corpus for logic patterns → findings.json
+│   └── corpus-web.py    local web interface (search / browse / findings / view)
 ├── web/
 │   └── index.html       the single-page web app served by corpus-web.py
 ├── mps/
@@ -95,9 +96,13 @@ python3 bin/corpus-web.py --corpus cache/<project>/export --port 8765
 Open **http://localhost:8765**. You get:
 - **Search** — regex/literal across the corpus, filter by module/concept, highlighted hits.
 - **Browse** — a module → model → root tree.
-- **Viewer** — the full PLAIN TEXT projection of any root, with line numbers.
-- **Node reference** on every hit/root, with a **copy** button — paste it into the MPS Console
-  or use it with the MCP tools to find the node back in MPS.
+- **Findings** — a review dashboard of logic-pattern findings (empty/swallowing catches, TODO/FIXME,
+  broad catches, debug prints, hardcoded colors), filterable by pattern/severity/module. Generate
+  them with `python3 bin/corpus-scan.py`.
+- **Viewer** — the full PLAIN TEXT projection with line numbers, **syntax highlighting**, and a
+  clickable **method outline**.
+- **Open in MPS** — a button that opens the node directly in the MPS editor (via the MCP server;
+  auto-detects the open project, or pass `--project`). Plus **copy node ref** for the MPS Console.
 
 Dependency-free (Python 3 stdlib), read-only, binds to localhost by default. It reads the same
 corpus as `corpus-grep.py`; regenerate the corpus to refresh.

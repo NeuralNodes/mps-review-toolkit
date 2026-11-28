@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -157,7 +158,88 @@ class Corpus:
         return {"hits": hits, "total": total, "truncated": truncated}
 
 
-def make_handler(corpus):
+class MCPClient:
+    """Minimal MCP (Streamable HTTP) client to open nodes in MPS via mps_mcp_open_node."""
+    def __init__(self, url):
+        self.url = url
+        self.session = None
+
+    def _post(self, payload):
+        h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+        if self.session:
+            h["mcp-session-id"] = self.session
+        req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), headers=h, method="POST")
+        resp = urllib.request.urlopen(req, timeout=30)
+        sid = resp.headers.get("mcp-session-id")
+        if sid:
+            self.session = sid
+        body = resp.read().decode()
+        stripped = body.lstrip()
+        if stripped.startswith("event:") or stripped.startswith("data:"):  # genuine SSE framing
+            for line in body.splitlines():
+                if line.startswith("data:"):
+                    body = line[5:].strip()
+                    break
+        return json.loads(body) if body.strip() else {}
+
+    def _ensure(self):
+        if self.session:
+            return
+        self._post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                    "params": {"protocolVersion": "2024-11-05", "capabilities": {},
+                               "clientInfo": {"name": "corpus-web", "version": "1.0"}}})
+        self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def call(self, name, arguments):
+        self._ensure()
+        req = {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+               "params": {"name": name, "arguments": arguments}}
+        try:
+            r = self._post(req)
+        except Exception:
+            self.session = None
+            self._ensure()
+            r = self._post(req)
+        if "error" in r:
+            return {"ok": False, "error": str(r["error"])}
+        content = r.get("result", {}).get("content", [])
+        text = content[0].get("text", "") if content else ""
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"ok": True, "data": text}
+
+    def open_node(self, ref, project_path):
+        a = {"nodeReference": ref}
+        if project_path:
+            a["projectPath"] = project_path
+        return self.call("mps_mcp_open_node", a)
+
+    def detect_project(self):
+        r = self.call("mps_mcp_list_open_projects", {})
+        data = r.get("data", {})
+        if isinstance(data, dict):
+            projects = data.get("projects", [])
+            mps = [p for p in projects if p.get("hasMpsProject")]
+            if len(mps) == 1:
+                return mps[0].get("mpsProjectBaseDirectory")
+            if len(projects) == 1:
+                return projects[0].get("mpsProjectBaseDirectory") or projects[0].get("path")
+        # Without projectPath the server replies with an error that lists the open projects.
+        text = data if isinstance(data, str) else json.dumps(r)
+        marker = "Currently open projects:"
+        if marker in text:
+            js = text.split(marker, 1)[1].strip()
+            try:
+                projs = json.loads(js).get("projects", [])
+                if len(projs) == 1:
+                    return projs[0].get("path") or projs[0].get("mpsProjectBaseDirectory")
+            except ValueError:
+                pass
+        return None
+
+
+def make_handler(corpus, mcp=None, project_path=None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             sys.stderr.write("[corpus-web] %s\n" % (fmt % args))
@@ -218,6 +300,33 @@ def make_handler(corpus):
                 self._json({"file": rel, "text": text, **meta})
                 return
 
+            if path == "/api/findings":
+                fp = os.path.join(corpus.root, "findings.json")
+                if os.path.isfile(fp):
+                    self._json(json.load(open(fp, encoding="utf-8")))
+                else:
+                    self._json({"findings": [], "total": 0,
+                                "note": "Run bin/corpus-scan.py to generate findings."})
+                return
+
+            if path == "/api/open":
+                ref = arg("ref", "")
+                if not ref:
+                    self._json({"ok": False, "error": "no node reference"})
+                    return
+                if mcp is None:
+                    self._json({"ok": False, "error": "MCP not configured"})
+                    return
+                pp = project_path
+                try:
+                    if not pp:
+                        pp = mcp.detect_project()
+                    res = mcp.open_node(ref, pp)
+                    self._json(res)
+                except Exception as exc:
+                    self._json({"ok": False, "error": f"MCP call failed: {exc}"})
+                return
+
             self._json({"error": "not found"}, 404)
 
     return Handler
@@ -228,6 +337,9 @@ def main():
     ap.add_argument("--corpus", default=None, help="corpus dir (default: auto-detect under cache/)")
     ap.add_argument("--port", type=int, default=8765, help="port (default 8765)")
     ap.add_argument("--host", default="127.0.0.1", help="bind host (default 127.0.0.1; use 0.0.0.0 to expose)")
+    ap.add_argument("--project", default=None, help="MPS project path for 'open in MPS' (default: auto-detect via MCP)")
+    ap.add_argument("--mcp-url", default="http://127.0.0.1:64342/stream",
+                    help="MCP server URL for 'open in MPS' (port is IDE-bound; default 64342)")
     args = ap.parse_args()
 
     root = os.path.abspath(args.corpus or resolve_default_corpus())
@@ -237,11 +349,13 @@ def main():
     if not corpus.manifest():
         sys.exit(f"No manifest.json in {root}; is this a generated corpus?")
 
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(corpus))
+    mcp = MCPClient(args.mcp_url)
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(corpus, mcp, args.project))
     url = f"http://{args.host}:{args.port}"
     print(f"MPS Review Toolkit — web interface")
     print(f"  corpus : {root}  ({len(corpus.manifest())} roots)")
     print(f"  open   : {url}")
+    print(f"  mcp    : {args.mcp_url}  (for 'open in MPS')")
     print("  Ctrl+C to stop")
     try:
         server.serve_forever()
