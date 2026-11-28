@@ -16,7 +16,7 @@ Usage:
   corpus-review.py init                          # create review.json from findings.json
   corpus-review.py list [--status S] [--severity S] [--module M] [--pattern P]
   corpus-review.py show F-001
-  corpus-review.py mark F-001 confirmed --severity P1 --note "real bug" --by friso
+  corpus-review.py mark F-001 confirmed --severity P1 --note "real bug" --by <name>
   corpus-review.py summary
   corpus-review.py export [--out report.md] [--format md|json]
 

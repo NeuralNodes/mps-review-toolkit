@@ -85,7 +85,7 @@ python3 bin/corpus-review.py init                       # create review.json fro
 python3 bin/corpus-review.py list --status open         # what needs attention
 python3 bin/corpus-review.py list --severity P1         # by (effective) severity
 python3 bin/corpus-review.py show F-001                 # one finding as JSON
-python3 bin/corpus-review.py mark F-001 confirmed --severity P1 --note "real bug" --by friso
+python3 bin/corpus-review.py mark F-001 confirmed --severity P1 --note "real bug" --by <name>
 python3 bin/corpus-review.py mark F-184 false-positive --note "JavaScript catch"
 python3 bin/corpus-review.py summary                    # counts by status/severity
 python3 bin/corpus-review.py export --out report.md     # markdown report grouped by status/severity
