@@ -53,6 +53,24 @@ rg "getEnum" cache/<project>/export/ -l
 `corpus-grep.py` auto-detects the corpus under `cache/` (a single `cache/export` or a single
 `cache/<project>/export`); with several projects, pass `--corpus`.
 
+## Web interface
+
+For interactive searching/browsing (no terminal needed):
+
+```bash
+python3 bin/corpus-web.py                          # http://localhost:8765
+python3 bin/corpus-web.py --corpus cache/<project>/export --port 8765
+python3 bin/corpus-web.py --host 0.0.0.0           # expose on the network (careful)
+```
+
+- **Search** tab: regex or literal, filter by module/concept, highlighted hits; click a hit to view.
+- **Browse** tab: module → model → root tree; click a root to view.
+- **Viewer**: full PLAIN TEXT with line numbers; the match line is highlighted and scrolled into view.
+- Every hit/root shows its **node reference** with a copy button → paste into the MPS Console or
+  use with MCP to find the node back in MPS.
+
+Read-only, Python 3 stdlib only, localhost by default. Reads the same corpus as `corpus-grep.py`.
+
 ## From hit to model
 
 Every hit shows `└─ r:<model>(<name>)/<id>  [Concept]`. Use that node ref:

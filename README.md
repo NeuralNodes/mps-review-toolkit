@@ -55,7 +55,10 @@ mps-review-toolkit/
 ├── README.md            this file
 ├── LOAD-PROMPT.md       ★ paste this into a harness to load the toolkit (any project/branch)
 ├── bin/
-│   └── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
+│   ├── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
+│   └── corpus-web.py    local web interface (search / browse / view, no deps)
+├── web/
+│   └── index.html       the single-page web app served by corpus-web.py
 ├── mps/
 │   ├── export.java      the console export script (runs inside MPS; configurable)
 │   └── export-via-mcp.md harness-independent MCP recipe (insert + run + verify)
@@ -79,6 +82,25 @@ mps-review-toolkit/
    grep -rn "catch" cache/<project>/export/
    ```
 4. Every hit shows the **node reference** → use it for MCP verification/editing.
+
+## Web interface (for humans)
+
+Prefer clicking to typing? Run the local web app over the corpus:
+
+```bash
+python3 bin/corpus-web.py                 # auto-detect corpus, http://localhost:8765
+python3 bin/corpus-web.py --corpus cache/<project>/export --port 8765
+```
+
+Open **http://localhost:8765**. You get:
+- **Search** — regex/literal across the corpus, filter by module/concept, highlighted hits.
+- **Browse** — a module → model → root tree.
+- **Viewer** — the full PLAIN TEXT projection of any root, with line numbers.
+- **Node reference** on every hit/root, with a **copy** button — paste it into the MPS Console
+  or use it with the MCP tools to find the node back in MPS.
+
+Dependency-free (Python 3 stdlib), read-only, binds to localhost by default. It reads the same
+corpus as `corpus-grep.py`; regenerate the corpus to refresh.
 
 ## Why render inside MPS instead of parsing the XML?
 

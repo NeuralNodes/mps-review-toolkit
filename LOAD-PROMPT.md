@@ -73,3 +73,5 @@ wait for my instruction.
 - `mps/export.java` is the only thing you adjust per run (OUT_DIR / SCOPE_MODULES / ASPECTS).
 - Regenerate after model changes or MAKE; the corpus is a snapshot.
 - Without MCP: a user can run export.java in the MPS Console (see export-via-mcp.md).
+- For humans: `python3 <TOOLKIT_DIR>/bin/corpus-web.py` serves a search/browse web UI at
+  http://localhost:8765 over the same corpus (copy node refs to find them back in MPS).
