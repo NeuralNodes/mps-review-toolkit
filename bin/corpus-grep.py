@@ -2,7 +2,7 @@
 """corpus-grep — search the MPS review corpus like ordinary source code.
 
 The corpus (cache/<project>/export/) holds the PLAIN TEXT projection of MPS roots, generated
-by mps/export.java (option B, runs inside MPS). This script greps it and links hits back to
+by mps/export.java (a console script that runs inside MPS). This script greps it and links hits back to
 node references via manifest.json (to jump into MCP precisely).
 
 Usage:

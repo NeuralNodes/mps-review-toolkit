@@ -2,6 +2,31 @@
 
 Grep-able access to JetBrains MPS models for code review and analysis — **branch-, harness- and location-independent**.
 
+## Get started (for colleagues)
+
+Requires: JetBrains MPS with the MCP server enabled, any agent/harness that speaks MPS-MCP
+(pi, Claude Code, Cursor, …), and Python 3 for the grep helper.
+
+1. **Clone:**
+   ```bash
+   git clone https://github.com/NeuralNodes/mps-review-toolkit.git
+   cd mps-review-toolkit
+   ```
+2. **Open your MPS project** in MPS (MCP server connected).
+3. **Paste `LOAD-PROMPT.md`** into your harness. The agent will verify the MCP connection,
+   generate the corpus for the open project (`mps/export.java` via three MCP calls), and
+   summarize it. `TOOLKIT_DIR` follows from where you cloned — no paths to edit by hand.
+4. **Search offline:**
+   ```bash
+   python3 bin/corpus-grep.py "someMethod"
+   python3 bin/corpus-grep.py --list
+   grep -rn "catch" cache/<project>/export/
+   ```
+5. Every hit shows a **node reference** → use it for precise MCP verification/editing.
+
+No harness/MCP? Run `mps/export.java` directly in the MPS Console (Tools ▸ Console), then grep
+the corpus. See `docs/USAGE.md` for details and `docs/GOTCHAS.md` for pitfalls.
+
 ## The problem
 
 MPS models are opaque XML (`.mps`); you cannot grep them like source code. Every inspection via
@@ -10,7 +35,7 @@ concepts). That makes broad discovery and logic reading slow and friction-heavy.
 
 ## The solution
 
-A **text mirror of the models**: a console script runs *inside MPS* (option B), renders every root
+A **text mirror of the models**: a console script runs *inside MPS*, renders every root
 to its **PLAIN TEXT editor projection** (via `HeadlessEditorComponent`), and writes it to a
 grep-able corpus on disk. You then search/read offline like ordinary source code, with node
 references to jump into MCP precisely.
@@ -32,7 +57,7 @@ mps-review-toolkit/
 ├── bin/
 │   └── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
 ├── mps/
-│   ├── export.java      the console export script (option B; configurable)
+│   ├── export.java      the console export script (runs inside MPS; configurable)
 │   └── export-via-mcp.md harness-independent MCP recipe (insert + run + verify)
 ├── docs/
 │   ├── ARCHITECTURE.md  how it works, where it runs
@@ -55,7 +80,7 @@ mps-review-toolkit/
    ```
 4. Every hit shows the **node reference** → use it for MCP verification/editing.
 
-## Why option B (inside MPS) and not parsing the XML?
+## Why render inside MPS instead of parsing the XML?
 
 - `.mps` XML uses opaque IDs; semantic reading is impossible, editing corrupts models.
 - `HeadlessEditorComponent.getRootCell().renderText().getText()` gives the **real editor notation**,

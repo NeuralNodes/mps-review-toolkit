@@ -1,4 +1,4 @@
-// MPS console export script (option B) — runs INSIDE the MPS process via the console.
+// MPS console export script — runs INSIDE the MPS process via the console.
 // Renders every root of the selected aspects to PLAIN TEXT (editor projection)
 // via HeadlessEditorComponent and writes a grep-able corpus + manifest.json.
 //
