@@ -5,121 +5,164 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MPS Review Toolkit</title>
 <style>
-  :root {
-    --bg:#1e1f22; --panel:#2b2d30; --panel2:#232529; --border:#393b40;
-    --fg:#dfe1e5; --muted:#9da0a8; --accent:#6c9bd8; --accent2:#82aaff;
-    --hit:#3a3f2a; --hitline:#5c6b3a; --badge:#34363b;
-    --kw:#cc7832; --str:#6a8759; --num:#6897bb; --typ:#a9b7c6; --fn:#ffc66d; --cmt:#808080;
-    --p1:#e06c75; --p2:#e5c07b; --p3:#9da0a8;
+  :root{
+    --bg:#16171a; --panel:#1f2126; --panel2:#1a1c20; --card:#23262c; --border:#2e323a; --border2:#3a3f49;
+    --fg:#e6e8ec; --muted:#9298a3; --accent:#5b9dd9; --accent2:#82aaff; --accent-soft:#2a3a4d;
+    --hit:#2f3a2a; --hitline:#5c6b3a; --badge:#2a2e36;
+    --kw:#cc7832; --str:#7a9e6a; --num:#6897bb; --typ:#b8c4d0; --fn:#e0b060; --cmt:#6f7680;
+    --p1:#e06c75; --p2:#e5c07b; --p3:#8b93a0; --ok:#98c379;
     --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    --shadow:0 4px 20px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
-  header{padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
-  header h1{font-size:16px;margin:0;font-weight:600;}
-  header .stats{color:var(--muted);font-size:13px;}
-  header .dir{color:var(--muted);font-size:12px;font-family:var(--mono);margin-left:auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  nav{display:flex;gap:4px;padding:8px 18px 0;background:var(--panel);border-bottom:1px solid var(--border);}
-  nav button{background:none;border:none;color:var(--muted);padding:8px 16px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent;}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+  ::-webkit-scrollbar{width:10px;height:10px;} ::-webkit-scrollbar-thumb{background:#333842;border-radius:6px;} ::-webkit-scrollbar-track{background:transparent;}
+  header{padding:14px 22px;background:linear-gradient(180deg,#23262d,#1f2126);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  header .logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--accent),#7c5bd9);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px;}
+  header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px;}
+  header .stats{color:var(--muted);font-size:12.5px;}
+  header .spacer{margin-left:auto;}
+  header .dir{color:var(--muted);font-size:11.5px;font-family:var(--mono);max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .iconbtn{background:var(--card);border:1px solid var(--border2);color:var(--accent2);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:.15s;}
+  .iconbtn:hover{background:var(--accent-soft);border-color:var(--accent);}
+  nav{display:flex;gap:6px;padding:10px 22px 0;background:var(--panel);border-bottom:1px solid var(--border);}
+  nav button{background:none;border:none;color:var(--muted);padding:9px 18px;cursor:pointer;font-size:13.5px;font-weight:500;border-bottom:2px solid transparent;transition:.15s;border-radius:6px 6px 0 0;}
+  nav button:hover{color:var(--fg);background:rgba(255,255,255,.03);}
   nav button.active{color:var(--fg);border-bottom-color:var(--accent);}
-  nav button .cnt{font-size:11px;color:var(--muted);}
-  main{display:grid;grid-template-columns:minmax(360px,44%) 1fr;height:calc(100vh - 92px);}
+  nav button .cnt{font-size:11px;color:var(--muted);font-weight:400;}
+  .welcome{margin:14px 22px 0;padding:14px 18px;background:linear-gradient(135deg,var(--accent-soft),#2a2a3d);border:1px solid var(--border2);border-radius:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+  .welcome .txt{flex:1;min-width:240px;} .welcome b{color:var(--accent2);}
+  .welcome .sub{color:var(--muted);font-size:12.5px;margin-top:2px;}
+  .welcome button{border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:13px;font-weight:500;}
+  .welcome .primary{background:var(--accent);color:#fff;} .welcome .ghost{background:transparent;color:var(--muted);border:1px solid var(--border2);}
+  main{display:grid;grid-template-columns:minmax(380px,46%) 1fr;height:calc(100vh - 96px);}
+  main.withwelcome{height:calc(100vh - 170px);}
   #left{border-right:1px solid var(--border);overflow-y:auto;background:var(--panel2);}
-  #viewer{overflow-y:auto;}
-  .bar{padding:12px;position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--border);z-index:2;}
-  .bar input[type=text]{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);color:var(--fg);border-radius:6px;font-family:var(--mono);font-size:14px;}
-  .bar input[type=text]:focus{outline:none;border-color:var(--accent);}
-  .filters{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;}
-  .filters select{background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:12px;max-width:190px;}
+  #viewer{overflow-y:auto;background:var(--bg);}
+  .bar{padding:14px;position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--border);z-index:2;}
+  .bar input[type=text]{width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--border2);color:var(--fg);border-radius:9px;font-family:var(--mono);font-size:13.5px;transition:.15s;}
+  .bar input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .filters{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;align-items:center;}
+  .filters select{background:var(--card);color:var(--fg);border:1px solid var(--border2);border-radius:7px;padding:6px 9px;font-size:12px;max-width:180px;cursor:pointer;}
+  .filters select:focus{outline:none;border-color:var(--accent);}
   .filters label{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;}
-  .filters button{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:6px 14px;cursor:pointer;font-size:13px;}
-  .meta{color:var(--muted);font-size:12px;padding:6px 12px;}
-  .hit,.finding{padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;}
-  .hit:hover,.finding:hover{background:var(--panel);}
-  .hit.active,.finding.active{background:var(--hit);}
-  .loc{font-family:var(--mono);font-size:12px;color:var(--accent2);}
-  .snippet{font-family:var(--mono);font-size:12.5px;color:var(--fg);white-space:pre-wrap;word-break:break-word;margin:3px 0;}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:7px 15px;cursor:pointer;font-size:12.5px;font-weight:500;transition:.15s;}
+  .btn:hover{filter:brightness(1.1);}
+  .btn.ghost{background:var(--card);color:var(--accent2);border:1px solid var(--border2);}
+  .meta{color:var(--muted);font-size:12px;padding:8px 14px;}
+  .tip{color:var(--muted);font-size:11.5px;padding:0 14px 8px;font-style:italic;}
+  .hit,.finding{padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:.12s;}
+  .hit:hover,.finding:hover{background:var(--card);}
+  .hit.active,.finding.active{background:var(--hit);box-shadow:inset 3px 0 0 var(--accent);}
+  .loc{font-family:var(--mono);font-size:11.5px;color:var(--accent2);}
+  .snippet{font-family:var(--mono);font-size:12.5px;color:var(--fg);white-space:pre-wrap;word-break:break-word;margin:4px 0;}
   .snippet mark{background:var(--hitline);color:#fff;border-radius:2px;}
-  .badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
-  .badge{background:var(--badge);color:var(--muted);font-size:11px;padding:1px 7px;border-radius:9px;}
-  .sev{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;color:#1e1f22;}
+  .ftitle{font-size:13px;color:var(--fg);margin:4px 0;font-weight:500;}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .badge{background:var(--badge);color:var(--muted);font-size:11px;padding:2px 8px;border-radius:10px;}
+  .sev{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;color:#16171a;}
   .sev.P1{background:var(--p1);} .sev.P2{background:var(--p2);} .sev.P3{background:var(--p3);}
-  .st{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--badge);color:var(--muted);}
-  .st.confirmed{background:#e06c75;color:#1e1f22;} .st.false-positive{background:#5c6370;color:#fff;}
-  .st.fixed{background:#98c379;color:#1e1f22;} .st.wontfix{background:#5c6370;color:#fff;} .st.open{background:#3a3f4b;color:#9da0a8;}
-  .hint{font-size:10px;color:#e5c07b;font-style:italic;}
-  .rowsel{background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;font-size:11px;padding:1px 4px;}
-  .reviewbox{margin-top:8px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-  .reviewbox select,.reviewbox input{background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:12px;}
-  .reviewbox input[type=text]{flex:1;min-width:200px;}
-  .reviewbox button{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 12px;cursor:pointer;font-size:12px;}
-  .src{font-size:10px;padding:1px 6px;border-radius:4px;}
-  .src.review{background:#6c9bd8;color:#1e1f22;} .src.scan{background:#3a3f4b;color:#9da0a8;}
-  .desc{padding:16px 20px;font-size:13.5px;line-height:1.6;max-width:900px;}
-  .desc h3{font-size:16px;margin:18px 0 8px;color:var(--accent2);} .desc h4{font-size:14px;margin:14px 0 6px;} .desc h5{font-size:13px;margin:10px 0 4px;}
-  .desc p{margin:8px 0;} .desc ul{margin:8px 0;padding-left:22px;} .desc li{margin:3px 0;}
-  .desc code{background:var(--panel);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:12px;color:var(--fn);}
-  .desc .mdpre{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;overflow-x:auto;white-space:pre;color:var(--fg);}
-  .desc b{color:var(--fg);}
-  .ref{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;}
-  .mini{background:var(--badge);color:var(--accent2);border:1px solid var(--border);border-radius:4px;font-size:11px;padding:1px 7px;cursor:pointer;}
-  .mini:hover{border-color:var(--accent);}
-  .mini.open{color:#98c379;}
+  .st{font-size:10px;padding:2px 7px;border-radius:5px;background:var(--badge);color:var(--muted);}
+  .st.confirmed{background:var(--p1);color:#16171a;} .st.false-positive{background:#4a505c;color:#fff;}
+  .st.fixed{background:var(--ok);color:#16171a;} .st.wontfix{background:#4a505c;color:#fff;} .st.open{background:#333842;color:#9298a3;}
+  .src{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600;}
+  .src.review{background:var(--accent);color:#16171a;} .src.scan{background:#333842;color:#9298a3;}
+  .hint{font-size:11px;color:var(--p2);font-style:italic;margin:2px 0;}
+  .note{font-size:11px;color:var(--accent2);margin:2px 0;}
+  .rowsel{background:var(--card);color:var(--fg);border:1px solid var(--border2);border-radius:6px;font-size:11px;padding:2px 5px;cursor:pointer;}
+  .mini{background:var(--card);color:var(--accent2);border:1px solid var(--border2);border-radius:6px;font-size:11px;padding:2px 8px;cursor:pointer;transition:.12s;}
+  .mini:hover{border-color:var(--accent);} .mini.open{color:var(--ok);}
   .tree{padding:8px 0;}
-  .tlabel{padding:4px 12px;cursor:pointer;display:flex;gap:6px;align-items:center;}
-  .tlabel:hover{background:var(--panel);}
+  .tlabel{padding:6px 14px;cursor:pointer;display:flex;gap:7px;align-items:center;border-radius:6px;}
+  .tlabel:hover{background:var(--card);}
   .tlabel .caret{color:var(--muted);width:12px;font-size:10px;}
   .tlabel .count{color:var(--muted);font-size:11px;margin-left:auto;}
   .tchildren{margin-left:16px;}
-  .tleaf{padding:3px 12px 3px 30px;cursor:pointer;font-family:var(--mono);font-size:12.5px;display:flex;gap:8px;}
-  .tleaf:hover{background:var(--panel);}
-  .tleaf.active{background:var(--hit);}
+  .tleaf{padding:4px 14px 4px 30px;cursor:pointer;font-family:var(--mono);font-size:12.5px;display:flex;gap:8px;border-radius:6px;}
+  .tleaf:hover{background:var(--card);} .tleaf.active{background:var(--hit);}
   .tleaf .concept{color:var(--muted);font-size:11px;margin-left:auto;}
   .hidden{display:none;}
-  .vempty{color:var(--muted);padding:40px;text-align:center;}
-  .vhead{padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;}
-  .vhead h2{margin:0 0 4px;font-size:15px;font-family:var(--mono);}
-  .vhead .vmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;}
+  .vempty{color:var(--muted);padding:60px 40px;text-align:center;line-height:1.8;}
+  .vempty .big{font-size:32px;margin-bottom:12px;}
+  .vhead{padding:16px 20px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;}
+  .vhead h2{margin:0 0 6px;font-size:15.5px;font-family:var(--mono);}
+  .vhead .vmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;}
   .vhead .refrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-  .outline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
-  .outline button{background:var(--bg);color:var(--accent2);border:1px solid var(--border);border-radius:4px;font-size:11px;font-family:var(--mono);padding:2px 8px;cursor:pointer;}
+  .ref{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;}
+  .outline{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .outline button{background:var(--card);color:var(--accent2);border:1px solid var(--border2);border-radius:6px;font-size:11px;font-family:var(--mono);padding:3px 9px;cursor:pointer;}
   .outline button:hover{border-color:var(--accent);}
-  .code{font-family:var(--mono);font-size:13px;line-height:1.55;padding:8px 0;}
+  .reviewbox{margin-top:10px;padding:10px;background:var(--bg);border:1px solid var(--border2);border-radius:9px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .reviewbox select,.reviewbox input{background:var(--card);color:var(--fg);border:1px solid var(--border2);border-radius:6px;padding:5px 8px;font-size:12px;}
+  .reviewbox input[type=text]{flex:1;min-width:200px;}
+  .code{font-family:var(--mono);font-size:13px;line-height:1.6;padding:10px 0;}
   .cline{display:flex;white-space:pre;}
-  .cline .ln{width:52px;flex:none;text-align:right;padding-right:14px;color:#5c5f66;user-select:none;}
-  .cline .tx{white-space:pre-wrap;word-break:break-word;padding-right:16px;}
-  .cline.hl{background:var(--hit);}
-  .cline.hl .ln{color:var(--accent2);}
+  .cline .ln{width:54px;flex:none;text-align:right;padding-right:16px;color:#4a505c;user-select:none;}
+  .cline .tx{white-space:pre-wrap;word-break:break-word;padding-right:18px;}
+  .cline.hl{background:var(--hit);} .cline.hl .ln{color:var(--accent2);}
   .kw{color:var(--kw);} .str{color:var(--str);} .num{color:var(--num);} .typ{color:var(--typ);} .fn{color:var(--fn);} .cmt{color:var(--cmt);font-style:italic;}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;}
-  .toast.show{opacity:1;}
-  .toast.err{background:var(--p1);}
+  .desc{padding:20px 26px;font-size:13.5px;line-height:1.7;max-width:920px;}
+  .desc h3{font-size:16px;margin:20px 0 8px;color:var(--accent2);} .desc h4{font-size:14px;margin:16px 0 6px;} .desc h5{font-size:13px;margin:12px 0 4px;}
+  .desc p{margin:9px 0;} .desc ul{margin:9px 0;padding-left:24px;} .desc li{margin:4px 0;}
+  .desc code{background:var(--card);padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:12px;color:var(--fn);}
+  .desc .mdpre{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;overflow-x:auto;white-space:pre;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--accent);color:#fff;padding:10px 22px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:50;box-shadow:var(--shadow);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);} .toast.err{background:var(--p1);}
+  /* help modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:flex;align-items:center;justify-content:center;padding:30px;}
+  .modal{background:var(--panel);border:1px solid var(--border2);border-radius:14px;width:min(860px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden;}
+  .modal header{background:var(--card);padding:16px 22px;border-bottom:1px solid var(--border);}
+  .modal header h2{margin:0;font-size:16px;} .modal header .x{margin-left:auto;}
+  .modal .tabs{display:flex;gap:4px;padding:10px 22px 0;background:var(--card);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  .modal .tabs button{background:none;border:none;color:var(--muted);padding:8px 14px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent;}
+  .modal .tabs button.active{color:var(--fg);border-bottom-color:var(--accent);}
+  .modal .body{padding:22px 26px;overflow-y:auto;}
+  .modal .body h3{font-size:15px;color:var(--accent2);margin:18px 0 8px;} .modal .body h3:first-child{margin-top:0;}
+  .modal .body p{margin:8px 0;color:var(--fg);} .modal .body ol,.modal .body ul{margin:8px 0;padding-left:24px;} .modal .body li{margin:6px 0;}
+  .modal .body .muted{color:var(--muted);font-size:12.5px;}
+  .cmd{position:relative;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:11px 14px;font-family:var(--mono);font-size:12.5px;margin:8px 0;white-space:pre-wrap;word-break:break-word;color:var(--ok);}
+  .cmd .cp{position:absolute;top:6px;right:6px;background:var(--card);border:1px solid var(--border2);color:var(--accent2);border-radius:5px;font-size:10px;padding:2px 8px;cursor:pointer;font-family:sans-serif;}
+  .step{display:flex;gap:12px;margin:12px 0;align-items:flex-start;}
+  .step .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;}
+  .step .c{flex:1;} .step .c b{color:var(--fg);}
+  .pill{display:inline-block;background:var(--accent-soft);color:var(--accent2);border-radius:6px;padding:1px 8px;font-size:11.5px;font-family:var(--mono);}
 </style>
 </head>
 <body>
 <header>
+  <div class="logo">M</div>
   <h1>MPS Review Toolkit</h1>
   <span class="stats" id="stats">loading…</span>
+  <span class="spacer"></span>
   <span class="dir" id="dir"></span>
+  <button class="iconbtn" onclick="openHelp('start')" title="Help & guide">?</button>
 </header>
 <nav>
   <button id="tabSearch" class="active" onclick="showTab('search')">Search</button>
   <button id="tabBrowse" onclick="showTab('browse')">Browse</button>
   <button id="tabFindings" onclick="showTab('findings')">Findings <span class="cnt" id="findCnt"></span></button>
 </nav>
-<main>
+<div class="welcome hidden" id="welcome">
+  <div class="txt"><b>New here?</b> This tool lets you search MPS models like source code and review findings.
+    <div class="sub">Generate a corpus, scan for issues, mark them, and export a report — with or without an AI harness.</div></div>
+  <button class="primary" onclick="openHelp('start');dismissWelcome()">Guide me</button>
+  <button class="ghost" onclick="openHelp('harness')">Use a harness</button>
+  <button class="ghost" onclick="dismissWelcome()">Dismiss</button>
+</div>
+<main id="main">
   <section id="left">
     <div id="searchPanel">
       <div class="bar">
-        <input type="text" id="q" placeholder="Search the corpus (regex)…" autofocus>
+        <input type="text" id="q" placeholder="Search the corpus (regex)…  e.g. filterCurrent" autofocus>
         <div class="filters">
-          <select id="fModule"><option value="">all modules</option></select>
-          <select id="fConcept"><option value="">all concepts</option></select>
-          <label><input type="checkbox" id="fLiteral"> literal</label>
-          <label><input type="checkbox" id="fCase"> ignore case</label>
-          <button onclick="doSearch()">Search</button>
+          <select id="fModule" onchange="if($('q').value)doSearch()"><option value="">all modules</option></select>
+          <select id="fConcept" onchange="if($('q').value)doSearch()"><option value="">all concepts</option></select>
+          <label><input type="checkbox" id="fLiteral" onchange="if($('q').value)doSearch()"> literal</label>
+          <label><input type="checkbox" id="fCase" onchange="if($('q').value)doSearch()"> ignore case</label>
+          <button class="btn" onclick="doSearch()">Search</button>
         </div>
       </div>
+      <div class="tip">Type a pattern and press Enter. Click a hit to view the code; “open in MPS” jumps to the node.</div>
       <div class="meta" id="searchMeta"></div>
       <div id="results"></div>
     </div>
@@ -130,123 +173,107 @@
     <div id="findingsPanel" class="hidden">
       <div class="bar">
         <div class="filters">
-          <select id="ffPattern"><option value="">all patterns</option></select>
-          <select id="ffSource"><option value="">all sources</option><option value="review">review (verified)</option><option value="scan">scan (patterns)</option></select>
-          <select id="ffSev"><option value="">all severities</option><option>P1</option><option>P2</option><option>P3</option></select>
-          <select id="ffStatus"><option value="">all statuses</option><option>open</option><option>confirmed</option><option>false-positive</option><option>fixed</option><option>wontfix</option></select>
-          <select id="ffModule"><option value="">all modules</option></select>
-          <button onclick="renderFindings()">Filter</button>
-          <button onclick="exportReview()" style="background:var(--badge);color:var(--accent2);border:1px solid var(--border);">Export report</button>
+          <select id="ffSource" onchange="renderFindings()"><option value="">all sources</option><option value="review">review (verified)</option><option value="scan">scan (patterns)</option></select>
+          <select id="ffSev" onchange="renderFindings()"><option value="">all severities</option><option>P1</option><option>P2</option><option>P3</option></select>
+          <select id="ffStatus" onchange="renderFindings()"><option value="">all statuses</option><option>open</option><option>confirmed</option><option>false-positive</option><option>fixed</option><option>wontfix</option></select>
+          <select id="ffPattern" onchange="renderFindings()"><option value="">all patterns</option></select>
+          <select id="ffModule" onchange="renderFindings()"><option value="">all modules</option></select>
+          <button class="btn ghost" onclick="exportReview()">Export report</button>
+          <button class="iconbtn" style="width:28px;height:28px;font-size:13px" onclick="openHelp('review')" title="How reviewing works">?</button>
         </div>
       </div>
+      <div class="tip">Filters apply instantly. “review” = verified findings with descriptions; “scan” = pattern hits to triage. Set a status per row, or click for details.</div>
       <div class="meta" id="findMeta"></div>
       <div id="findList"></div>
     </div>
   </section>
   <section id="viewer">
-    <div class="vempty" id="vempty">Select a search hit, finding, or root to view its PLAIN TEXT projection.<br><br>
-      Use <b>Open in MPS</b> to jump to the node in the editor, or <b>copy ref</b> to paste into the MPS Console.</div>
+    <div class="vempty" id="vempty"><div class="big">🔍</div>
+      Select a search hit, finding, or root to view it.<br>
+      Use <b>Open in MPS</b> to jump to the node in the editor, or <b>copy ref</b> for the MPS Console.<br>
+      <span style="font-size:12px">Press <b>?</b> (top right) for a guided walkthrough.</span></div>
     <div id="vcontent" class="hidden"></div>
   </section>
 </main>
 <div class="toast" id="toast">Copied</div>
 
+<!-- HELP MODAL -->
+<div class="overlay hidden" id="helpOverlay" onclick="if(event.target===this)closeHelp()">
+  <div class="modal">
+    <header><h2>Help & guide</h2><button class="iconbtn x" onclick="closeHelp()">✕</button></header>
+    <div class="tabs" id="helpTabs">
+      <button data-t="start" class="active" onclick="helpTab('start')">Start here</button>
+      <button data-t="corpus" onclick="helpTab('corpus')">1 · Corpus</button>
+      <button data-t="harness" onclick="helpTab('harness')">2 · Harness</button>
+      <button data-t="scan" onclick="helpTab('scan')">3 · Scan & review</button>
+      <button data-t="export" onclick="helpTab('export')">4 · Export</button>
+    </div>
+    <div class="body" id="helpBody"></div>
+  </div>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
 let FINDINGS=[];
-
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function toast(msg,err){const t=$('toast');t.textContent=msg;t.classList.toggle('err',!!err);t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
-function copyRef(ref){navigator.clipboard.writeText(ref).then(()=>toast("Node ref copied")).catch(()=>{const ta=document.createElement('textarea');ta.value=ref;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast("Node ref copied");});}
-async function openInMps(ref){
-  toast("Opening in MPS…");
-  try{
-    const r=await (await fetch('/api/open?ref='+encodeURIComponent(ref))).json();
-    if(r.ok) toast("Opened in MPS"); else toast("Open failed: "+(r.error||"unknown"),true);
-  }catch(e){toast("Open failed: "+e,true);}
-}
+function copyText(s){navigator.clipboard.writeText(s).then(()=>toast("Copied")).catch(()=>{const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast("Copied");});}
+function copyRef(ref){copyText(ref);}
+async function openInMps(ref){toast("Opening in MPS…");try{const r=await (await fetch('/api/open?ref='+encodeURIComponent(ref))).json();if(r.ok)toast("Opened in MPS");else toast("Open failed: "+(r.error||"unknown"),true);}catch(e){toast("Open failed: "+e,true);}}
 
+/* ---- welcome ---- */
+function dismissWelcome(){localStorage.setItem('mpsrt-welcome','1');$('welcome').classList.add('hidden');$('main').classList.remove('withwelcome');}
+if(!localStorage.getItem('mpsrt-welcome')){$('welcome').classList.remove('hidden');$('main').classList.add('withwelcome');}
+
+/* ---- tabs ---- */
 function showTab(which){
-  ['search','browse','findings'].forEach(w=>{
-    $('tab'+w[0].toUpperCase()+w.slice(1)).classList.toggle('active',w===which);
-    $(w+'Panel').classList.toggle('hidden',w!==which);
-  });
-  if(which==='browse' && !$('tree').dataset.loaded) loadTree();
-  if(which==='findings' && !FINDINGS.length) loadFindings();
+  ['search','browse','findings'].forEach(w=>{$('tab'+w[0].toUpperCase()+w.slice(1)).classList.toggle('active',w===which);$(w+'Panel').classList.toggle('hidden',w!==which);});
+  if(which==='browse'&&!$('tree').dataset.loaded)loadTree();
+  if(which==='findings'&&!FINDINGS.length)loadFindings();
 }
 
+/* ---- stats ---- */
 async function loadStats(){
   const s=await (await fetch('/api/stats')).json();
   $('stats').textContent=`${s.totalRoots} roots · ${s.totalModules} modules`;
-  $('dir').textContent=s.corpusDir; $('dir').title=s.corpusDir;
-  const fm=$('fModule'); fm.innerHTML='<option value="">all modules</option>';
-  const ffm=$('ffModule'); ffm.innerHTML='<option value="">all modules</option>';
-  s.modules.forEach(m=>{
-    let o=document.createElement('option');o.value=m.name;o.textContent=`${m.name} (${m.roots})`;fm.appendChild(o);
-    let o2=o.cloneNode(true);ffm.appendChild(o2);
-  });
+  $('dir').textContent=s.corpusDir;$('dir').title=s.corpusDir;
+  const fm=$('fModule');fm.innerHTML='<option value="">all modules</option>';
+  const ffm=$('ffModule');ffm.innerHTML='<option value="">all modules</option>';
+  s.modules.forEach(m=>{const o=document.createElement('option');o.value=m.name;o.textContent=`${m.name} (${m.roots})`;fm.appendChild(o);ffm.appendChild(o.cloneNode(true));});
   const fc=$('fConcept');fc.innerHTML='<option value="">all concepts</option>';
   s.topConcepts.forEach(c=>{const o=document.createElement('option');o.value=c.concept;o.textContent=`${c.concept} (${c.count})`;fc.appendChild(o);});
 }
 
+/* ---- highlighting ---- */
 const KW=new Set("concept behavior public private protected virtual static abstract return if else for while do try catch throw throws new null true false boolean string int long void double float char overrides constructor extends implements this super instanceof switch case default break continue final class interface enum action required always visible override".split(" "));
-function hl(line){
-  let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*)|(\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*)|([\s\S])/g;let m;
-  while((m=re.exec(line))){
-    if(m[1])out+='<span class="str">'+esc(m[1])+'</span>';
-    else if(m[2])out+='<span class="cmt">'+esc(m[2])+'</span>';
-    else if(m[3])out+='<span class="num">'+esc(m[3])+'</span>';
-    else if(m[4]){const w=m[4];const nx=line[re.lastIndex];
-      if(KW.has(w))out+='<span class="kw">'+esc(w)+'</span>';
-      else if(nx==='(')out+='<span class="fn">'+esc(w)+'</span>';
-      else if(/^[A-Z]/.test(w))out+='<span class="typ">'+esc(w)+'</span>';
-      else out+=esc(w);
-    } else out+=esc(m[5]);
-  }
-  return out;
-}
-function highlight(text,q,literal,ic){
-  if(!q)return esc(text);
-  try{const flags=ic?'gi':'g';const re=new RegExp(literal?q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):q,flags);
-    let out='',last=0,m;while((m=re.exec(text))!==null){out+=esc(text.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;}
-    return out+esc(text.slice(last));
-  }catch(e){return esc(text);}
-}
-function methodOutline(lines){
-  const out=[];const skip=new Set(["if","for","while","catch","switch","return","new","throw"]);
-  lines.forEach((l,i)=>{const t=l.trim();
-    if(!/^(public|private|protected|virtual|static|constructor|override|isApplicable|execute)/.test(t) && !t.includes('->'))return;
-    let name=null;const arrow=t.match(/^([A-Za-z_$][\w$]*)\s*\(/);const typed=t.match(/\b([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?:->[^{]*)?\{?\s*$/);
-    if(arrow&&(t.includes('->')||t.startsWith('constructor')))name=arrow[1];else if(typed)name=typed[1];
-    if(name&&!skip.has(name))out.push({name,line:i+1});
-  });
-  return out;
-}
+function hl(line){let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*)|(\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*)|([\s\S])/g;let m;
+  while((m=re.exec(line))){if(m[1])out+='<span class="str">'+esc(m[1])+'</span>';else if(m[2])out+='<span class="cmt">'+esc(m[2])+'</span>';else if(m[3])out+='<span class="num">'+esc(m[3])+'</span>';
+  else if(m[4]){const w=m[4];const nx=line[re.lastIndex];if(KW.has(w))out+='<span class="kw">'+esc(w)+'</span>';else if(nx==='(')out+='<span class="fn">'+esc(w)+'</span>';else if(/^[A-Z]/.test(w))out+='<span class="typ">'+esc(w)+'</span>';else out+=esc(w);}else out+=esc(m[5]);}return out;}
+function highlight(text,q,literal,ic){if(!q)return esc(text);try{const flags=ic?'gi':'g';const re=new RegExp(literal?q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):q,flags);let out='',last=0,m;while((m=re.exec(text))!==null){out+=esc(text.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;}return out+esc(text.slice(last));}catch(e){return esc(text);}}
+function methodOutline(lines){const out=[];const skip=new Set(["if","for","while","catch","switch","return","new","throw"]);
+  lines.forEach((l,i)=>{const t=l.trim();if(!/^(public|private|protected|virtual|static|constructor|override|isApplicable|execute)/.test(t)&&!t.includes('->'))return;let name=null;const arrow=t.match(/^([A-Za-z_$][\w$]*)\s*\(/);const typed=t.match(/\b([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?:->[^{]*)?\{?\s*$/);if(arrow&&(t.includes('->')||t.startsWith('constructor')))name=arrow[1];else if(typed)name=typed[1];if(name&&!skip.has(name))out.push({name,line:i+1});});return out;}
 
+/* ---- search ---- */
 async function doSearch(){
-  const q=$('q').value;
-  const params=new URLSearchParams({q,module:$('fModule').value,concept:$('fConcept').value,literal:$('fLiteral').checked?'1':'0',ignorecase:$('fCase').checked?'1':'0',max:'300'});
+  const q=$('q').value;const params=new URLSearchParams({q,module:$('fModule').value,concept:$('fConcept').value,literal:$('fLiteral').checked?'1':'0',ignorecase:$('fCase').checked?'1':'0',max:'300'});
   $('searchMeta').textContent='searching…';$('results').innerHTML='';
   const r=await (await fetch('/api/search?'+params)).json();
   if(r.error){$('searchMeta').textContent=r.error;return;}
   $('searchMeta').textContent=`${r.total} hits${r.truncated?' (showing first 300)':''}`;
   const ic=$('fCase').checked,lit=$('fLiteral').checked;
-  r.hits.forEach(h=>{
-    const d=document.createElement('div');d.className='hit';
-    d.innerHTML=`<div class="loc">${esc(h.file)}:${h.line}</div>
-      <div class="snippet">${highlight(h.text,q,lit,ic)}</div>
+  r.hits.forEach(h=>{const d=document.createElement('div');d.className='hit';
+    d.innerHTML=`<div class="loc">${esc(h.file)}:${h.line}</div><div class="snippet">${highlight(h.text,q,lit,ic)}</div>
       <div class="badges"><span class="badge">${esc(h.module)}</span><span class="badge">${esc(h.concept)}</span>
       <button class="mini" onclick="event.stopPropagation();copyRef('${esc(h.ref)}')">copy ref</button>
       <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(h.ref)}')">open in MPS</button></div>`;
     d.onclick=()=>{document.querySelectorAll('.hit.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');openFile(h.file,h.line);};
-    $('results').appendChild(d);
-  });
+    $('results').appendChild(d);});
 }
 
+/* ---- findings ---- */
 function effSev(f){return f.reviewSeverity||f.severity;}
 async function loadFindings(){
-  const r=await (await fetch('/api/review')).json();
-  FINDINGS=r.findings||[];
+  const r=await (await fetch('/api/review')).json();FINDINGS=r.findings||[];
   $('findCnt').textContent=FINDINGS.length?`(${FINDINGS.length})`:'';
   const fp=$('ffPattern');fp.innerHTML='<option value="">all patterns</option>';
   [...new Set(FINDINGS.map(f=>f.pattern))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(p==='REVIEW'?'Review (verified findings)':(FINDINGS.find(f=>f.pattern===p).label||p));fp.appendChild(o);});
@@ -259,127 +286,128 @@ function renderFindings(){
   const counts={};FINDINGS.forEach(f=>counts[f.status]=(counts[f.status]||0)+1);
   $('findMeta').textContent=`${list.length} of ${FINDINGS.length} · `+Object.entries(counts).map(([k,v])=>`${k}:${v}`).join(' ');
   const fl=$('findList');fl.innerHTML='';
-  list.forEach(f=>{
-    const d=document.createElement('div');d.className='finding';
-    const isReview=(f.source==='review');
-    const title=isReview?f.title:f.label;
-    const loc=isReview?(f.area||'review'):(f.file+':'+f.line);
+  list.forEach(f=>{const d=document.createElement('div');d.className='finding';const isReview=(f.source==='review');
+    const title=isReview?f.title:f.label;const loc=isReview?(f.area||'review'):(f.file+':'+f.line);
     const opts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===f.status?'selected':''}>${s}</option>`).join('');
-    d.innerHTML=`<div class="badges"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="src ${isReview?'review':'scan'}">${isReview?'review':'scan'}</span><span class="st ${f.status}">${f.status}</span>
-      <span class="loc">${esc(f.id)} · ${esc(loc)}</span></div>
-      <div class="snippet" style="color:var(--fg)">${esc(title)}</div>
-      ${f.hint?`<div class="hint">⚑ ${esc(f.hint)}</div>`:''}
-      ${f.note?`<div class="hint" style="color:var(--accent2)">note: ${esc(f.note)}</div>`:''}
+    d.innerHTML=`<div class="badges"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="src ${isReview?'review':'scan'}">${isReview?'review':'scan'}</span><span class="st ${f.status}">${f.status}</span><span class="loc">${esc(f.id)} · ${esc(loc)}</span></div>
+      <div class="ftitle">${esc(title)}</div>
+      ${f.hint?`<div class="hint">⚑ ${esc(f.hint)}</div>`:''}${f.note?`<div class="note">note: ${esc(f.note)}</div>`:''}
       <div class="badges"><select class="rowsel" onclick="event.stopPropagation()" onchange="markFinding('${f.id}',this.value)">${opts}</select>
-      ${f.ref?`<button class="mini" onclick="event.stopPropagation();copyRef('${esc(f.ref)}')">copy ref</button>
-      <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(f.ref)}')">open in MPS</button>`:''}</div>`;
+      ${f.ref?`<button class="mini" onclick="event.stopPropagation();copyRef('${esc(f.ref)}')">copy ref</button><button class="mini open" onclick="event.stopPropagation();openInMps('${esc(f.ref)}')">open in MPS</button>`:''}</div>`;
     d.onclick=()=>{document.querySelectorAll('.finding.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');if(isReview)showDescription(f);else openFile(f.file,f.line,f);};
-    fl.appendChild(d);
-  });
+    fl.appendChild(d);});
 }
-async function markFinding(id,status,extra){
-  const body=Object.assign({id,status,by:'web'},extra||{});
+async function markFinding(id,status,extra){const body=Object.assign({id,status,by:'web'},extra||{});
   const r=await (await fetch('/api/review/mark',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
-  if(r.ok){const i=FINDINGS.findIndex(f=>f.id===id);if(i>=0)FINDINGS[i]=r.finding;renderFindings();toast(id+' → '+status);}
-  else toast('Mark failed: '+(r.error||''),true);
-}
+  if(r.ok){const i=FINDINGS.findIndex(f=>f.id===id);if(i>=0)FINDINGS[i]=r.finding;renderFindings();toast(id+' → '+status);}else toast('Mark failed: '+(r.error||''),true);}
 function exportReview(){window.open('/api/review/export?format=md','_blank');}
+let currentFinding=null;
+function saveReviewBox(){if(!currentFinding)return;const sev=$('rbSev').value;markFinding(currentFinding.id,$('rbStatus').value,{severity:sev||null,note:$('rbNote').value});}
+
+/* ---- markdown ---- */
 function mdInline(s){return s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');}
-function md(src){
-  let s=esc(src);const codes=[];
-  s=s.replace(/```[\s\S]*?```/g,m=>{codes.push(m.slice(3,-3).replace(/^\w*\n/,''));return '\u0000C'+(codes.length-1)+'\u0000';});
+function md(src){let s=esc(src);const codes=[];s=s.replace(/```[\s\S]*?```/g,m=>{codes.push(m.slice(3,-3).replace(/^\w*\n/,''));return '\u0000C'+(codes.length-1)+'\u0000';});
   s=s.replace(/^#### (.*)$/gm,'<h5>$1</h5>').replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>');
-  s=s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
-  s=s.replace(/^- (.*)$/gm,'<li>$1</li>');
-  s=s.split(/\n{2,}/).map(p=>{p=p.trim();if(!p)return '';
-    if(/^<(h\d|li)/.test(p))return p.includes('<li>')?'<ul>'+p+'</ul>':p;
-    if(p.startsWith('\u0000C'))return p;
-    return '<p>'+mdInline(p).replace(/\n/g,'<br>')+'</p>';}).join('');
-  return s.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<pre class="mdpre">'+codes[i]+'</pre>');
-}
-function showDescription(f){
-  currentFinding=f;
-  $('vempty').classList.add('hidden');
-  const vc=$('vcontent');vc.classList.remove('hidden');
+  s=s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/^- (.*)$/gm,'<li>$1</li>');
+  s=s.split(/\n{2,}/).map(p=>{p=p.trim();if(!p)return '';if(/^<(h\d|li)/.test(p))return p.includes('<li>')?'<ul>'+p+'</ul>':p;if(p.startsWith('\u0000C'))return p;return '<p>'+mdInline(p).replace(/\n/g,'<br>')+'</p>';}).join('');
+  return s.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<pre class="mdpre">'+codes[i]+'</pre>');}
+function showDescription(f){currentFinding=f;$('vempty').classList.add('hidden');const vc=$('vcontent');vc.classList.remove('hidden');
   const sopts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===f.status?'selected':''}>${s}</option>`).join('');
   const sevopts=['','P1','P2','P3'].map(s=>`<option value="${s}" ${s===(f.reviewSeverity||'')?'selected':''}>${s||'severity'}</option>`).join('');
-  vc.innerHTML=`<div class="vhead">
-      <h2>${esc(f.id)} · ${esc(f.title)}</h2>
-      <div class="vmeta"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="badge">${esc(f.area||'review')}</span><span class="st ${f.status}">${f.status}</span></div>
-      ${f.ref?`<div class="refrow"><span class="ref">${esc(f.ref)}</span><button class="mini" onclick="copyRef('${esc(f.ref)}')">copy ref</button><button class="mini open" onclick="openInMps('${esc(f.ref)}')">Open in MPS</button></div>`:''}
-      <div class="reviewbox"><select id="rbStatus">${sopts}</select><select id="rbSev">${sevopts}</select>
-        <input type="text" id="rbNote" placeholder="note…" value="${esc(f.note||'')}"><button onclick="saveReviewBox()">Save review</button></div>
-    </div>
-    <div class="desc">${md(f.description||f.snippet||'')}</div>`;
-  vc.scrollTop=0;
-}
-let currentFinding=null;
-function saveReviewBox(){
-  if(!currentFinding)return;
-  const sev=$('rbSev').value;
-  markFinding(currentFinding.id,$('rbStatus').value,{severity:sev||null,note:$('rbNote').value});
-}
+  vc.innerHTML=`<div class="vhead"><h2>${esc(f.id)} · ${esc(f.title)}</h2>
+    <div class="vmeta"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="badge">${esc(f.area||'review')}</span><span class="st ${f.status}">${f.status}</span></div>
+    ${f.ref?`<div class="refrow"><span class="ref">${esc(f.ref)}</span><button class="mini" onclick="copyRef('${esc(f.ref)}')">copy ref</button><button class="mini open" onclick="openInMps('${esc(f.ref)}')">Open in MPS</button></div>`:''}
+    <div class="reviewbox"><select id="rbStatus">${sopts}</select><select id="rbSev">${sevopts}</select><input type="text" id="rbNote" placeholder="note…" value="${esc(f.note||'')}"><button class="btn" onclick="saveReviewBox()">Save review</button></div></div>
+    <div class="desc">${md(f.description||f.snippet||'')}</div>`;vc.scrollTop=0;}
 
-async function loadTree(){
-  const t=await (await fetch('/api/tree')).json();
-  const root=$('tree');root.innerHTML='';root.dataset.loaded='1';
-  t.forEach(mod=>{
-    const node=document.createElement('div');
-    const total=mod.models.reduce((a,m)=>a+m.roots.length,0);
-    const label=document.createElement('div');label.className='tlabel';
-    label.innerHTML=`<span class="caret">▶</span><b>${esc(mod.module)}</b><span class="count">${total}</span>`;
+/* ---- browse ---- */
+async function loadTree(){const t=await (await fetch('/api/tree')).json();const root=$('tree');root.innerHTML='';root.dataset.loaded='1';
+  t.forEach(mod=>{const node=document.createElement('div');const total=mod.models.reduce((a,m)=>a+m.roots.length,0);
+    const label=document.createElement('div');label.className='tlabel';label.innerHTML=`<span class="caret">▶</span><b>${esc(mod.module)}</b><span class="count">${total}</span>`;
     const children=document.createElement('div');children.className='tchildren hidden';
-    mod.models.forEach(mo=>{
-      const mnode=document.createElement('div');
-      const mlabel=document.createElement('div');mlabel.className='tlabel';
-      mlabel.innerHTML=`<span class="caret">▶</span>${esc(mo.model)}<span class="count">${mo.roots.length}</span>`;
+    mod.models.forEach(mo=>{const mnode=document.createElement('div');const mlabel=document.createElement('div');mlabel.className='tlabel';mlabel.innerHTML=`<span class="caret">▶</span>${esc(mo.model)}<span class="count">${mo.roots.length}</span>`;
       const mchildren=document.createElement('div');mchildren.className='tchildren hidden';
-      mo.roots.forEach(rt=>{
-        const leaf=document.createElement('div');leaf.className='tleaf';
-        leaf.innerHTML=`<span>${esc(rt.name)}</span><span class="concept">${esc(rt.concept)}</span>`;
-        leaf.onclick=e=>{e.stopPropagation();document.querySelectorAll('.tleaf.active').forEach(x=>x.classList.remove('active'));leaf.classList.add('active');openFile(rt.file,null);};
-        mchildren.appendChild(leaf);
-      });
+      mo.roots.forEach(rt=>{const leaf=document.createElement('div');leaf.className='tleaf';leaf.innerHTML=`<span>${esc(rt.name)}</span><span class="concept">${esc(rt.concept)}</span>`;
+        leaf.onclick=e=>{e.stopPropagation();document.querySelectorAll('.tleaf.active').forEach(x=>x.classList.remove('active'));leaf.classList.add('active');openFile(rt.file,null);};mchildren.appendChild(leaf);});
       mlabel.onclick=e=>{e.stopPropagation();mchildren.classList.toggle('hidden');mlabel.querySelector('.caret').textContent=mchildren.classList.contains('hidden')?'▶':'▼';};
-      mnode.appendChild(mlabel);mnode.appendChild(mchildren);children.appendChild(mnode);
-    });
+      mnode.appendChild(mlabel);mnode.appendChild(mchildren);children.appendChild(mnode);});
     label.onclick=()=>{children.classList.toggle('hidden');label.querySelector('.caret').textContent=children.classList.contains('hidden')?'▶':'▼';};
-    node.appendChild(label);node.appendChild(children);root.appendChild(node);
-  });
-}
+    node.appendChild(label);node.appendChild(children);root.appendChild(node);});}
 
-async function openFile(rel,line,finding){
-  const f=await (await fetch('/api/file?path='+encodeURIComponent(rel))).json();
-  if(f.error)return;
-  currentFinding=finding||null;
-  $('vempty').classList.add('hidden');
-  const vc=$('vcontent');vc.classList.remove('hidden');
-  const lines=f.text.split('\n');
-  const outline=methodOutline(lines);
-  let code='';
-  lines.forEach((tx,i)=>{const n=i+1;code+=`<div class="cline${n===line?' hl':''}" id="L${n}"><span class="ln">${n}</span><span class="tx">${hl(tx)||' '}</span></div>`;});
+/* ---- viewer ---- */
+async function openFile(rel,line,finding){const f=await (await fetch('/api/file?path='+encodeURIComponent(rel))).json();if(f.error)return;currentFinding=finding||null;
+  $('vempty').classList.add('hidden');const vc=$('vcontent');vc.classList.remove('hidden');const lines=f.text.split('\n');const outline=methodOutline(lines);
+  let code='';lines.forEach((tx,i)=>{const n=i+1;code+=`<div class="cline${n===line?' hl':''}" id="L${n}"><span class="ln">${n}</span><span class="tx">${hl(tx)||' '}</span></div>`;});
   const ol=outline.map(o=>`<button onclick="document.getElementById('L${o.line}').scrollIntoView({block:'center'})">${esc(o.name)}</button>`).join('');
-  let reviewbox='';
-  if(finding){
-    const sopts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===finding.status?'selected':''}>${s}</option>`).join('');
+  let reviewbox='';if(finding){const sopts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===finding.status?'selected':''}>${s}</option>`).join('');
     const sevopts=['','P1','P2','P3'].map(s=>`<option value="${s}" ${s===(finding.reviewSeverity||'')?'selected':''}>${s||'severity'}</option>`).join('');
-    reviewbox=`<div class="reviewbox"><b style="font-size:12px">${finding.id}</b>
-      <select id="rbStatus">${sopts}</select><select id="rbSev">${sevopts}</select>
-      <input type="text" id="rbNote" placeholder="note…" value="${esc(finding.note||'')}">
-      <button onclick="saveReviewBox()">Save review</button></div>`;
-  }
-  vc.innerHTML=`<div class="vhead">
-      <h2>${esc(f.name||rel)}</h2>
-      <div class="vmeta"><span class="badge">${esc(f.module||'')}</span><span class="badge">${esc(f.model||'')}</span><span class="badge">${esc(f.concept||'')}</span></div>
-      <div class="refrow"><span class="ref">${esc(f.ref||'')}</span>
-        <button class="mini" onclick="copyRef('${esc(f.ref||'')}')">copy ref</button>
-        <button class="mini open" onclick="openInMps('${esc(f.ref||'')}')">Open in MPS</button></div>
-      ${reviewbox}
-      ${ol?`<div class="outline">${ol}</div>`:''}
-    </div>
-    <div class="code">${code}</div>`;
-  if(line){const el=$('L'+line);if(el)el.scrollIntoView({block:'center'});}else vc.scrollTop=0;
-}
+    reviewbox=`<div class="reviewbox"><b style="font-size:12px">${finding.id}</b><select id="rbStatus">${sopts}</select><select id="rbSev">${sevopts}</select><input type="text" id="rbNote" placeholder="note…" value="${esc(finding.note||'')}"><button class="btn" onclick="saveReviewBox()">Save review</button></div>`;}
+  vc.innerHTML=`<div class="vhead"><h2>${esc(f.name||rel)}</h2>
+    <div class="vmeta"><span class="badge">${esc(f.module||'')}</span><span class="badge">${esc(f.model||'')}</span><span class="badge">${esc(f.concept||'')}</span></div>
+    <div class="refrow"><span class="ref">${esc(f.ref||'')}</span><button class="mini" onclick="copyRef('${esc(f.ref||'')}')">copy ref</button><button class="mini open" onclick="openInMps('${esc(f.ref||'')}')">Open in MPS</button></div>
+    ${reviewbox}${ol?`<div class="outline">${ol}</div>`:''}</div><div class="code">${code}</div>`;
+  if(line){const el=$('L'+line);if(el)el.scrollIntoView({block:'center'});}else vc.scrollTop=0;}
+
+/* ---- help ---- */
+const HELP={
+start:`<h3>Welcome — the 5-step flow</h3>
+<p class="muted">This tool mirrors your MPS models as searchable text, finds issues, lets you review them, and exports a report. Follow these steps; each has its own tab above with details.</p>
+<div class="step"><div class="n">1</div><div class="c"><b>Generate the corpus.</b> A text mirror of your MPS models. Needs MPS open with the MCP server. <span class="pill">tab: Corpus</span></div></div>
+<div class="step"><div class="n">2</div><div class="c"><b>(Optional) Use a harness.</b> Let an AI agent (pi, Claude Code, Cursor) do the work via the load-prompt. <span class="pill">tab: Harness</span></div></div>
+<div class="step"><div class="n">3</div><div class="c"><b>Scan & review.</b> Detect patterns, import a verified review, mark findings. <span class="pill">tab: Scan & review</span></div></div>
+<div class="step"><div class="n">4</div><div class="c"><b>Export a report.</b> One click, or via the CLI/harness. <span class="pill">tab: Export</span></div></div>
+<h3>Already know your way around?</h3>
+<p class="muted">Just use the tabs: <b>Search</b> (grep the models), <b>Browse</b> (module tree), <b>Findings</b> (review dashboard). This help is always behind the <b>?</b> button and never blocks you.</p>`,
+corpus:`<h3>What is the corpus?</h3>
+<p>A folder of <code>.txt</code> files — the plain-text editor projection of every MPS root — plus a <code>manifest.json</code> linking each file to its node reference. You search it like source code.</p>
+<h3>Generate it (needs MPS + MCP)</h3>
+<p><b>Easiest — let a harness do it:</b> paste <code>LOAD-PROMPT.md</code> (in the toolkit root) into your agent; it runs the export for the open project. See the <b>Harness</b> tab.</p>
+<p><b>Manually:</b></p>
+<ol><li>Open <code>mps/export.java</code>, set <code>OUT_DIR</code> to <code>&lt;toolkit&gt;/cache/&lt;project&gt;/export</code> (and optionally <code>SCOPE_MODULES</code>/<code>ASPECTS</code>).</li>
+<li>In MPS: Tools ▸ Console. Insert the script (via MCP <code>mps_mcp_parse_java_and_insert</code>, featureKind STATEMENTS, mode console) and run it.</li>
+<li>Wait for <code>EXPORT_DONE files=…</code> in the IDE log.</li></ol>
+<div class="cmd">python3 bin/corpus-web.py --corpus cache/&lt;project&gt;/export<button class="cp" onclick="copyText('python3 bin/corpus-web.py --corpus cache/<project>/export')">copy</button></div>
+<p class="muted">Regenerate after model changes; the corpus is a snapshot.</p>`,
+harness:`<h3>Let an AI harness use the tooling</h3>
+<p>Any agent with MPS-MCP (pi, Claude Code, Cursor, …) can drive the whole toolkit. The entry point is <code>LOAD-PROMPT.md</code> in the toolkit root — paste it into the harness.</p>
+<h3>What to ask the agent</h3>
+<div class="cmd">Read &lt;toolkit&gt;/LOAD-PROMPT.md and generate the corpus for the open MPS project.<button class="cp" onclick="copyText('Read <toolkit>/LOAD-PROMPT.md and generate the corpus for the open MPS project.')">copy</button></div>
+<div class="cmd">Scan the corpus and import CODE_REVIEW_FULL.md, then list the open P1 findings.<button class="cp" onclick="copyText('Scan the corpus and import CODE_REVIEW_FULL.md, then list the open P1 findings.')">copy</button></div>
+<div class="cmd">Export the review to report.md.<button class="cp" onclick="copyText('Export the review to report.md.')">copy</button></div>
+<h3>CLI the harness uses</h3>
+<div class="cmd">python3 bin/corpus-scan.py
+python3 bin/corpus-import-review.py CODE_REVIEW_FULL.md --merge
+python3 bin/corpus-review.py list --status open
+python3 bin/corpus-review.py mark F-001 confirmed --severity P1 --note "real bug"
+python3 bin/corpus-review.py export --out report.md<button class="cp" onclick="copyText('python3 bin/corpus-scan.py\\npython3 bin/corpus-import-review.py CODE_REVIEW_FULL.md --merge\\npython3 bin/corpus-review.py list --status open\\npython3 bin/corpus-review.py mark F-001 confirmed --severity P1 --note \\\"real bug\\\"\\npython3 bin/corpus-review.py export --out report.md')">copy</button></div>
+<p class="muted">The web UI and the harness share <code>review.json</code> — marks you make here are visible to the agent and vice versa. Details: <code>docs/REVIEW-FORMAT.md</code>.</p>`,
+scan:`<h3>Two kinds of findings</h3>
+<p><span class="src scan">scan</span> — pattern hits from <code>corpus-scan.py</code> (catches, TODO/FIXME, debug prints, hardcoded colors). Heuristic; <b>hints</b> flag likely false positives (commented catches, JavaScript, validators).</p>
+<p><span class="src review">review</span> — verified findings imported from a review document (e.g. B1–B17, BL-1…BL-11), with full descriptions.</p>
+<h3>Generate / import</h3>
+<div class="cmd">python3 bin/corpus-scan.py
+python3 bin/corpus-import-review.py CODE_REVIEW_FULL.md --merge<button class="cp" onclick="copyText('python3 bin/corpus-scan.py\\npython3 bin/corpus-import-review.py CODE_REVIEW_FULL.md --merge')">copy</button></div>
+<h3>Reviewing</h3>
+<ul><li>Filter instantly by source / severity / status / module / pattern.</li>
+<li>Set a <b>status</b> per row: open · confirmed · false-positive · fixed · wontfix.</li>
+<li>Click a finding for details; use the <b>review box</b> to set severity + note.</li>
+<li><b>Open in MPS</b> jumps to the node; <b>copy ref</b> for the Console.</li></ul>
+<p class="muted">The scan is pattern-based, so the review step is where findings become confirmed defects or false positives.</p>`,
+export:`<h3>Export a review report</h3>
+<p><b>In the UI:</b> the <b>Export report</b> button (Findings tab) opens a Markdown report grouped by status and severity.</p>
+<p><b>CLI:</b></p>
+<div class="cmd">python3 bin/corpus-review.py export --out report.md
+python3 bin/corpus-review.py export --format json --out review.json<button class="cp" onclick="copyText('python3 bin/corpus-review.py export --out report.md')">copy</button></div>
+<p><b>Via a harness:</b> ask the agent to “export the review to report.md” (it runs the CLI or the API).</p>
+<h3>API</h3>
+<div class="cmd">GET /api/review/export?format=md
+GET /api/review/export?format=json<button class="cp" onclick="copyText('GET /api/review/export?format=md')">copy</button></div>
+<p class="muted">The report includes every finding with its location, node reference, severity, status and note — ready to share or commit.</p>`
+};
+function openHelp(t){$('helpOverlay').classList.remove('hidden');helpTab(t||'start');}
+function closeHelp(){$('helpOverlay').classList.add('hidden');}
+function helpTab(t){document.querySelectorAll('#helpTabs button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));$('helpBody').innerHTML=HELP[t]||HELP.start;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHelp();});
 
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 loadStats();
