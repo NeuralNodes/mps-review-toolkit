@@ -265,7 +265,10 @@ def build_prompt(corpus_root, project_path, mode="review"):
         """6. (Quick scan mode: skip deep verification; the findings remain 'open' for later review.)
 """
     )
+    review_step = review_step.format(tk=toolkit, cp=corpus_root)
     return f"""Produce a code review of an MPS project using the MPS Review Toolkit, and make it openable in the toolkit's web interface.
+
+IMPORTANT — read-only review: do NOT modify, create, or overwrite any files inside the MPS project itself (no model edits, no MAKE that writes into the project, no review documents written into the project). Write ALL outputs (corpus, findings, review document, report) only to the toolkit corpus directory below. Inspect the project's models and source_gen/AlefJava read-only.
 
 Toolkit location: {toolkit}
 Corpus directory: {corpus_root}
