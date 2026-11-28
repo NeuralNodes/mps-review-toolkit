@@ -63,6 +63,21 @@ Adjust the constants at the top:
 - `SCOPE_MODULES` → `{}` (all modules) or a subset
 - `ASPECTS` → desired aspects
 
+## No native MCP tools? Use the CLI bridge
+
+If your harness has no built-in MCP/codemode, call the tools from a shell with `bin/mcp-call.py`:
+
+```bash
+python3 bin/mcp-call.py --list                          # available tools
+python3 bin/mcp-call.py mps_mcp_parse_java_and_insert --args-file insert-args.json --project /path/to/project
+python3 bin/mcp-call.py mps_mcp_run_console_command '{}' --project /path/to/project
+python3 bin/mcp-call.py mps_mcp_read_ide_log '{"grep":"EXPORT_","minLevel":"INFO","sinceMinutes":3}' --project /path/to/project
+```
+
+It auto-discovers the endpoint (`--url` > `~/.pi/agent/mcp.json` > `ss -tlnp | grep -i mps` > default
+`http://127.0.0.1:64342/stream`). The port is IDE-bound and changes per MPS restart. See
+`docs/GOTCHAS.md` → "Harness-independent MCP access".
+
 ## Without a harness / MCP (manual)
 
 `export.java` is valid console Java (FQN, no imports). A user can place its contents in the

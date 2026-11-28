@@ -59,6 +59,7 @@ mps-review-toolkit/
 │   ├── corpus-scan.py   scan the corpus for logic patterns → findings.json
 │   ├── corpus-import-review.py  extract verified findings from a review .md → review.json
 │   ├── corpus-review.py manage review state (mark/export); harness-friendly CLI
+│   ├── mcp-call.py      minimal MPS MCP client CLI (for harnesses without native MCP)
 │   └── corpus-web.py    local web interface (search / browse / findings / view)
 ├── web/
 │   └── index.html       the single-page web app served by corpus-web.py

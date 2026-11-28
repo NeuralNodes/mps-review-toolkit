@@ -113,7 +113,7 @@ def scan(corpus):
                         break
                     if lj.strip():
                         body.append(lj.strip())
-                noncomment = [b for b in body if not b.startswith("//")]
+                noncomment = [b for b in body if not b.startswith("//") and b.strip() not in ("<no statements>", "<...>")]
                 commented = any(b.startswith("//") for b in body)
                 # heuristic hints to flag likely false positives
                 hint = None

@@ -250,16 +250,21 @@ def build_prompt(corpus_root, project_path, mode="review"):
     proj = project_path or "the open MPS project's mpsProjectBaseDirectory (from mps_mcp_list_open_projects)"
     scan_only = mode == "scan"
     review_step = (
-        """6. Do a real review of the findings (do not just trust the scan):
-   - List them: python3 {tk}/bin/corpus-review.py --corpus {cp} list --status open
-   - For the P1/P2 and suspicious findings, verify against the actual models using the MCP tools
-     (mps_mcp_print_node, mps_mcp_query_nodes GET_TYPE, mps_mcp_check_root_node_problems) and by
-     reading the relevant source_gen / AlefJava code. Distinguish real defects from intentional
-     patterns (the scan 'hint' field flags likely false positives).
+        """6. Do a real review (do NOT just trust the scan — the pattern scan CANNOT find logic bugs):
+   - List findings: python3 {tk}/bin/corpus-review.py --corpus {cp} list --status open
+   - ALSO review the hand-written Java runtime method-by-method (the Maven modules under <project>/AlefJava/,
+     e.g. alefRuntime and merlin): calculation/time logic, equals/hashCode/compareTo contracts, overflow,
+     null handling, swallowing catches. These logic bugs are invisible to the pattern scan.
+   - Verify the P1/P2 and suspicious findings against the actual models via MCP (mps_mcp_print_node,
+     mps_mcp_query_nodes GET_TYPE, mps_mcp_check_root_node_problems) and by reading the generated Java
+     (<project>/languages/*/source_gen/) and hand-written Java (<project>/AlefJava/) read-only.
+     Distinguish real defects from intentional patterns (the scan 'hint' field flags likely false positives).
+   - Note: the corpus is aspect-scoped (behavior/typesystem/constraints/structure/generator/...); plain BL
+     solution models (e.g. progressUtils, translator.runtime) may not be exported — read their source directly.
    - Record each decision: python3 {tk}/bin/corpus-review.py --corpus {cp} mark <ID> <confirmed|false-positive|wontfix> --severity <P1|P2|P3> --note "<why>" --by agent
-   - Write a narrative review document (markdown) describing each confirmed finding (what/where/why/
+   - Write a narrative review document (markdown) in {cp} describing each confirmed finding (what/where/why/
      manifestation/fix), then import it so it is browsable in the UI:
-     python3 {tk}/bin/corpus-import-review.py <path/to/review.md> --corpus {cp} --merge
+     python3 {tk}/bin/corpus-import-review.py {cp}/<review>.md --corpus {cp} --merge
 """
         if not scan_only else
         """6. (Quick scan mode: skip deep verification; the findings remain 'open' for later review.)
@@ -268,25 +273,29 @@ def build_prompt(corpus_root, project_path, mode="review"):
     review_step = review_step.format(tk=toolkit, cp=corpus_root)
     return f"""Produce a code review of an MPS project using the MPS Review Toolkit, and make it openable in the toolkit's web interface.
 
-IMPORTANT — read-only review: do NOT modify, create, or overwrite any files inside the MPS project itself (no model edits, no MAKE that writes into the project, no review documents written into the project). Write ALL outputs (corpus, findings, review document, report) only to the toolkit corpus directory below. Inspect the project's models and source_gen/AlefJava read-only.
+IMPORTANT — read-only review: do NOT modify, create, or overwrite any files inside the MPS project itself (no model edits, no MAKE that writes into the project, no review documents written into the project). Write ALL outputs (corpus, findings, review document, report) only to the toolkit corpus directory below. Inspect the project's models, its generated Java (languages/*/source_gen/) and its hand-written Java (AlefJava/) read-only.
 
 Toolkit location: {toolkit}
 Corpus directory: {corpus_root}
 MPS project: {proj}
 
+MCP access: if your harness has native MCP tools, use them (tool names differ per harness; match the stable suffix mps_mcp_*). If it does NOT, use the CLI bridge from a shell:
+  python3 {toolkit}/bin/mcp-call.py <tool> '<json-args>' --project {proj}
+  (auto-discovers the endpoint; `--list` shows tools; `--args-file` reads args from a file). The endpoint port is IDE-bound and changes per MPS restart; the bridge discovers it via ~/.pi/agent/mcp.json or `ss -tlnp`.
+
 Steps:
 1. Read {toolkit}/LOAD-PROMPT.md and {toolkit}/docs/REVIEW-FORMAT.md and {toolkit}/docs/GOTCHAS.md.
-2. Verify the MPS-MCP connection: mps_mcp_list_open_projects. Use the project's mpsProjectBaseDirectory as projectPath on every MCP call. Tool names differ per harness; match the stable suffix mps_mcp_*.
+2. Verify the MPS-MCP connection: mps_mcp_list_open_projects. Use the project's mpsProjectBaseDirectory as projectPath on every MCP call. (If list_open_projects errors asking for projectPath, its error text lists the open projects — use that path.)
 3. Generate the corpus (a plain-text mirror of the models):
    - Edit {toolkit}/mps/export.java: set OUT_DIR = {corpus_root} and SCOPE_MODULES = {{}} (all modules).
    - Insert it: mps_mcp_parse_java_and_insert with parameters={{"code":<contents of export.java>,"featureKind":"STATEMENTS","insert":{{"mode":"console"}}}} (parameters is a JSON string; no import/package in the code).
-   - Run: mps_mcp_run_console_command. Verify "EXPORT_DONE files=..." via mps_mcp_read_ide_log (grep EXPORT_).
+   - Run: mps_mcp_run_console_command. Verify "EXPORT_DONE files=..." via mps_mcp_read_ide_log (grep EXPORT_). The insert may report benign checker errors (e.g. Paths.get overload "string is not a subtype of URI"); these are harmless if EXPORT_DONE appears.
 4. Scan for findings: python3 {toolkit}/bin/corpus-scan.py --corpus {corpus_root}
 5. Initialise the review state: python3 {toolkit}/bin/corpus-review.py --corpus {corpus_root} init
 {review_step}7. Export a report: python3 {toolkit}/bin/corpus-review.py --corpus {corpus_root} export --out {corpus_root}/report.md
-8. Tell me how to open the result:
+8. Tell me how to open the result. If the web server is NOT already running:
    python3 {toolkit}/bin/corpus-web.py --corpus {corpus_root}
-   then open http://localhost:8765 and use the Findings tab (filter source=review for the verified findings).
+   then open http://localhost:8765 and use the Findings tab (filter source=review for the verified findings). If port 8765 is already occupied, a server is running and reads review.json live — just open the URL (do not start a second instance).
 
 Finish with a summary: counts by severity (P1/P2/P3), the confirmed defects, and the report location.
 """

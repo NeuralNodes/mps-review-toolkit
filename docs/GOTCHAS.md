@@ -44,9 +44,34 @@
 - `get_concept_details detail:"shape"` omits role names/sourceNodes; use full detail for sourceNodes.
 - `check_root_node_problems`: `nodeReference` accepts a node, model AND module ref; `perRoot=true`
   gives rows per model/root with `messages` (severity/message/count/node).
+- `print_node` `format` is `"PLAIN TEXT"` (with a **space**, not `PLAIN_TEXT`); also `JSON` / `HTML`.
+- `query_nodes`: `operation` is a **top-level** argument; the rest goes in `parameters`. FIND_INSTANCES
+  rejects `names`; filter by property with `propertyFilter:{"name":...,"value":...}`.
+- `mps_mcp_list_open_projects` itself may demand `projectPath`; without it the error text lists the
+  open projects (use that path). Chicken-and-egg, rescued by the error message.
+- `parse_java_and_insert` may report **benign** checker errors on insert (e.g. `Paths.get` overload
+  "string is not a subtype of java.net.URI", "Incompatible method signature"). These are harmless if
+  the script then runs and logs `EXPORT_DONE`.
 - *(pi-specific, optional)* codemode `store()` has a **256 KB limit**; write large results to files.
   codemode has **no `setTimeout`/timers**; handle async via successive calls. Other harnesses do not
   have these limitations.
+
+## Harness-independent MCP access (no native MCP tools)
+
+Not every harness has built-in MCP/codemode. The toolkit ships a CLI bridge so any agent with a
+shell can call the MPS MCP tools:
+
+```bash
+python3 bin/mcp-call.py --list                                   # available tools
+python3 bin/mcp-call.py mps_mcp_list_open_projects '{}'
+python3 bin/mcp-call.py mps_mcp_print_node '{"nodeReference":"r:...","format":"PLAIN TEXT"}' --project /path/to/project
+python3 bin/mcp-call.py <tool> --args-file args.json --project /path/to/project
+```
+
+**Endpoint discovery** (the port is IDE-bound and changes per MPS restart): `--url` >
+`~/.pi/agent/mcp.json` (`mcpServers.mps.url`) > `ss -tlnp | grep -i mps` (the MPS listening port) >
+default `http://127.0.0.1:64342/stream`. The bridge speaks MCP Streamable HTTP (initialize →
+notifications/initialized → tools/call, with the `mcp-session-id` header).
 
 ## Analysis on the AST
 

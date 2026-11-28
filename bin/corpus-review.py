@@ -87,6 +87,7 @@ def init_review(corpus):
         findings.append({
             "id": f"F-{i:03d}",
             "key": key,
+            "source": "scan",
             "pattern": f.get("pattern"), "label": f.get("label"),
             "severity": f.get("severity", "P3"),
             "file": f.get("file"), "line": f.get("line"), "ref": f.get("ref", ""),
@@ -98,6 +99,12 @@ def init_review(corpus):
             "reviewedBy": prev.get("reviewedBy"),
             "reviewedAt": prev.get("reviewedAt"),
         })
+    # Preserve imported review findings (source == "review") across re-init; they are not in the scan.
+    scan_keys = {f["key"] for f in findings}
+    if existing:
+        for f in existing.get("findings", []):
+            if f.get("source") == "review" and f.get("key") not in scan_keys:
+                findings.append(f)
     doc = {
         "schema": SCHEMA,
         "project": os.path.basename(os.path.dirname(corpus)),
@@ -201,12 +208,25 @@ def export_md(doc):
             continue
         lines.append(f"## {st} ({len(rows)})")
         lines.append("")
-        for f in sorted(rows, key=lambda x: (eff_severity(x), x["module"] or "")):
-            lines.append(f"### {f['id']} · {eff_severity(f)} · {f['label']}")
-            lines.append(f"- **Location:** `{f['file']}:{f['line']}` ({f['module']} / {f['concept']})")
+        for f in sorted(rows, key=lambda x: (eff_severity(x), x.get("module") or "")):
+            is_review = f.get("source") == "review"
+            title = f.get("title") or f.get("label") or f["id"]
+            lines.append(f"### {f['id']} · {eff_severity(f)} · {title}")
+            if is_review:
+                if f.get("location"):
+                    lines.append(f"- **Location:** {f['location']}")
+                if f.get("area"):
+                    lines.append(f"- **Area:** {f['area']}")
+            else:
+                lines.append(f"- **Location:** `{f.get('file','')}:{f.get('line','')}` ({f.get('module','')} / {f.get('concept','')})")
             if f.get("ref"):
                 lines.append(f"- **Node:** `{f['ref']}`")
-            lines.append(f"- **Snippet:** `{f['snippet']}`")
+            if is_review and f.get("description"):
+                lines.append("")
+                lines.append(f["description"])
+                lines.append("")
+            elif f.get("snippet"):
+                lines.append(f"- **Snippet:** `{f['snippet']}`")
             if f.get("hint"):
                 lines.append(f"- **Scan hint:** {f['hint']}")
             if f.get("note"):

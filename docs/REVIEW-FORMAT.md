@@ -123,5 +123,6 @@ false positives quickly.
 - The scan is **pattern-based**, not semantic: severities are heuristic and hints are suggestions.
   The review step (human or agent) is where findings become confirmed defects or false positives.
 - `review.json` is generated/local (gitignored like the corpus). Re-running `init` preserves existing
-  review decisions for findings whose `key` (file:line:pattern) still matches.
+  review decisions for scan findings whose `key` (file:line:pattern) still matches, **and keeps imported
+  review-source findings** (source="review") — they are not dropped on re-init.
 - Regenerate after model changes: `export.java` → `corpus-scan.py` → `corpus-review.py init`.
