@@ -64,6 +64,28 @@ reference for MCP verification. Verify the MCP connection (mps_mcp_list_open_pro
 wait for my instruction.
 ```
 
+## Reviewing with the user (harness workflow)
+
+The toolkit has a shared review format (`review.json`) that both the web UI and the harness read/write.
+See `<TOOLKIT_DIR>/docs/REVIEW-FORMAT.md`. To review findings *with* the user:
+
+```
+1. python3 <TOOLKIT_DIR>/bin/corpus-scan.py            # findings.json (if not present)
+   python3 <TOOLKIT_DIR>/bin/corpus-review.py init     # review.json
+2. python3 <TOOLKIT_DIR>/bin/corpus-review.py list --status open
+   Present the findings as a numbered checklist using their IDs (F-001 …), with severity + hint.
+   Ask the user which are real defects vs false positives.
+3. Record the answers:
+   python3 <TOOLKIT_DIR>/bin/corpus-review.py mark F-XXX confirmed --severity P1 --note "…" --by <user>
+   python3 <TOOLKIT_DIR>/bin/corpus-review.py mark F-YYY false-positive --note "…"
+4. python3 <TOOLKIT_DIR>/bin/corpus-review.py summary
+   python3 <TOOLKIT_DIR>/bin/corpus-review.py export --out report.md
+```
+
+The user can also mark findings in the web UI (Findings tab); you read the same review.json.
+Hints flag likely false positives (commented catches, JavaScript, validators). The scan is
+pattern-based, so the review step is where findings become confirmed defects or false positives.
+
 ## Notes
 
 - The toolkit is **location-independent**: clone/place it anywhere, `TOOLKIT_DIR` follows from the location.

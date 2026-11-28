@@ -44,6 +44,15 @@
   .badge{background:var(--badge);color:var(--muted);font-size:11px;padding:1px 7px;border-radius:9px;}
   .sev{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;color:#1e1f22;}
   .sev.P1{background:var(--p1);} .sev.P2{background:var(--p2);} .sev.P3{background:var(--p3);}
+  .st{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--badge);color:var(--muted);}
+  .st.confirmed{background:#e06c75;color:#1e1f22;} .st.false-positive{background:#5c6370;color:#fff;}
+  .st.fixed{background:#98c379;color:#1e1f22;} .st.wontfix{background:#5c6370;color:#fff;} .st.open{background:#3a3f4b;color:#9da0a8;}
+  .hint{font-size:10px;color:#e5c07b;font-style:italic;}
+  .rowsel{background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;font-size:11px;padding:1px 4px;}
+  .reviewbox{margin-top:8px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .reviewbox select,.reviewbox input{background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:12px;}
+  .reviewbox input[type=text]{flex:1;min-width:200px;}
+  .reviewbox button{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 12px;cursor:pointer;font-size:12px;}
   .ref{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;}
   .mini{background:var(--badge);color:var(--accent2);border:1px solid var(--border);border-radius:4px;font-size:11px;padding:1px 7px;cursor:pointer;}
   .mini:hover{border-color:var(--accent);}
@@ -115,8 +124,10 @@
         <div class="filters">
           <select id="ffPattern"><option value="">all patterns</option></select>
           <select id="ffSev"><option value="">all severities</option><option>P1</option><option>P2</option><option>P3</option></select>
+          <select id="ffStatus"><option value="">all statuses</option><option>open</option><option>confirmed</option><option>false-positive</option><option>fixed</option><option>wontfix</option></select>
           <select id="ffModule"><option value="">all modules</option></select>
           <button onclick="renderFindings()">Filter</button>
+          <button onclick="exportReview()" style="background:var(--badge);color:var(--accent2);border:1px solid var(--border);">Export report</button>
         </div>
       </div>
       <div class="meta" id="findMeta"></div>
@@ -223,32 +234,50 @@ async function doSearch(){
   });
 }
 
+function effSev(f){return f.reviewSeverity||f.severity;}
 async function loadFindings(){
-  const r=await (await fetch('/api/findings')).json();
+  const r=await (await fetch('/api/review')).json();
   FINDINGS=r.findings||[];
   $('findCnt').textContent=FINDINGS.length?`(${FINDINGS.length})`:'';
   const fp=$('ffPattern');fp.innerHTML='<option value="">all patterns</option>';
-  const pats=[...new Set(FINDINGS.map(f=>f.pattern))].sort();
-  pats.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(FINDINGS.find(f=>f.pattern===p).label||p);fp.appendChild(o);});
-  if(!FINDINGS.length){$('findMeta').textContent=r.note||'No findings.';}
+  [...new Set(FINDINGS.map(f=>f.pattern))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(FINDINGS.find(f=>f.pattern===p).label||p);fp.appendChild(o);});
+  if(!FINDINGS.length){$('findMeta').textContent=r.note||'No findings. Run bin/corpus-scan.py.';}
   renderFindings();
 }
 function renderFindings(){
-  const pat=$('ffPattern').value,sev=$('ffSev').value,mod=$('ffModule').value;
-  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&(!sev||f.severity===sev)&&(!mod||f.module===mod));
-  $('findMeta').textContent=`${list.length} of ${FINDINGS.length} findings`;
+  const pat=$('ffPattern').value,sev=$('ffSev').value,st=$('ffStatus').value,mod=$('ffModule').value;
+  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&(!sev||effSev(f)===sev)&&(!st||f.status===st)&&(!mod||f.module===mod));
+  const counts={};FINDINGS.forEach(f=>counts[f.status]=(counts[f.status]||0)+1);
+  $('findMeta').textContent=`${list.length} of ${FINDINGS.length} · `+Object.entries(counts).map(([k,v])=>`${k}:${v}`).join(' ');
   const fl=$('findList');fl.innerHTML='';
   list.forEach(f=>{
     const d=document.createElement('div');d.className='finding';
-    d.innerHTML=`<div class="badges"><span class="sev ${f.severity}">${f.severity}</span><span class="badge">${esc(f.label)}</span>
+    const opts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===f.status?'selected':''}>${s}</option>`).join('');
+    d.innerHTML=`<div class="badges"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="st ${f.status}">${f.status}</span><span class="badge">${esc(f.label)}</span>
       <span class="loc">${esc(f.file)}:${f.line}</span></div>
+      ${f.hint?`<div class="hint">⚑ ${esc(f.hint)}</div>`:''}
       <div class="snippet">${esc(f.snippet)}</div>
+      ${f.note?`<div class="hint" style="color:var(--accent2)">note: ${esc(f.note)}</div>`:''}
       <div class="badges"><span class="badge">${esc(f.module)}</span><span class="badge">${esc(f.concept)}</span>
+      <select class="rowsel" onclick="event.stopPropagation()" onchange="markFinding('${f.id}',this.value)">${opts}</select>
       <button class="mini" onclick="event.stopPropagation();copyRef('${esc(f.ref)}')">copy ref</button>
       <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(f.ref)}')">open in MPS</button></div>`;
-    d.onclick=()=>{document.querySelectorAll('.finding.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');openFile(f.file,f.line);};
+    d.onclick=()=>{document.querySelectorAll('.finding.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');openFile(f.file,f.line,f);};
     fl.appendChild(d);
   });
+}
+async function markFinding(id,status,extra){
+  const body=Object.assign({id,status,by:'web'},extra||{});
+  const r=await (await fetch('/api/review/mark',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.ok){const i=FINDINGS.findIndex(f=>f.id===id);if(i>=0)FINDINGS[i]=r.finding;renderFindings();toast(id+' → '+status);}
+  else toast('Mark failed: '+(r.error||''),true);
+}
+function exportReview(){window.open('/api/review/export?format=md','_blank');}
+let currentFinding=null;
+function saveReviewBox(){
+  if(!currentFinding)return;
+  const sev=$('rbSev').value;
+  markFinding(currentFinding.id,$('rbStatus').value,{severity:sev||null,note:$('rbNote').value});
 }
 
 async function loadTree(){
@@ -279,9 +308,10 @@ async function loadTree(){
   });
 }
 
-async function openFile(rel,line){
+async function openFile(rel,line,finding){
   const f=await (await fetch('/api/file?path='+encodeURIComponent(rel))).json();
   if(f.error)return;
+  currentFinding=finding||null;
   $('vempty').classList.add('hidden');
   const vc=$('vcontent');vc.classList.remove('hidden');
   const lines=f.text.split('\n');
@@ -289,12 +319,22 @@ async function openFile(rel,line){
   let code='';
   lines.forEach((tx,i)=>{const n=i+1;code+=`<div class="cline${n===line?' hl':''}" id="L${n}"><span class="ln">${n}</span><span class="tx">${hl(tx)||' '}</span></div>`;});
   const ol=outline.map(o=>`<button onclick="document.getElementById('L${o.line}').scrollIntoView({block:'center'})">${esc(o.name)}</button>`).join('');
+  let reviewbox='';
+  if(finding){
+    const sopts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===finding.status?'selected':''}>${s}</option>`).join('');
+    const sevopts=['','P1','P2','P3'].map(s=>`<option value="${s}" ${s===(finding.reviewSeverity||'')?'selected':''}>${s||'severity'}</option>`).join('');
+    reviewbox=`<div class="reviewbox"><b style="font-size:12px">${finding.id}</b>
+      <select id="rbStatus">${sopts}</select><select id="rbSev">${sevopts}</select>
+      <input type="text" id="rbNote" placeholder="note…" value="${esc(finding.note||'')}">
+      <button onclick="saveReviewBox()">Save review</button></div>`;
+  }
   vc.innerHTML=`<div class="vhead">
       <h2>${esc(f.name||rel)}</h2>
       <div class="vmeta"><span class="badge">${esc(f.module||'')}</span><span class="badge">${esc(f.model||'')}</span><span class="badge">${esc(f.concept||'')}</span></div>
       <div class="refrow"><span class="ref">${esc(f.ref||'')}</span>
         <button class="mini" onclick="copyRef('${esc(f.ref||'')}')">copy ref</button>
         <button class="mini open" onclick="openInMps('${esc(f.ref||'')}')">Open in MPS</button></div>
+      ${reviewbox}
       ${ol?`<div class="outline">${ol}</div>`:''}
     </div>
     <div class="code">${code}</div>`;

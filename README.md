@@ -57,6 +57,7 @@ mps-review-toolkit/
 ├── bin/
 │   ├── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
 │   ├── corpus-scan.py   scan the corpus for logic patterns → findings.json
+│   ├── corpus-review.py manage review state (mark/export); harness-friendly CLI
 │   └── corpus-web.py    local web interface (search / browse / findings / view)
 ├── web/
 │   └── index.html       the single-page web app served by corpus-web.py
@@ -66,6 +67,7 @@ mps-review-toolkit/
 ├── docs/
 │   ├── ARCHITECTURE.md  how it works, where it runs
 │   ├── USAGE.md         usage + examples
+│   ├── REVIEW-FORMAT.md the shared review.json format + harness workflow
 │   └── GOTCHAS.md       the discovered MCP/API pitfalls (read this!)
 └── cache/
     └── <project>/export/  the corpus (generated, do not commit)

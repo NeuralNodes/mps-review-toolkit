@@ -17,6 +17,7 @@ Dependency-free (Python 3 stdlib). Read-only: serves the corpus, never edits mod
 import argparse
 import collections
 import html
+import importlib.util
 import json
 import os
 import re
@@ -28,6 +29,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.normpath(os.path.join(HERE, "..", "web"))
 CACHE_ROOT = os.path.normpath(os.path.join(HERE, "..", "cache"))
+
+# reuse the review-state logic from corpus-review.py (shared format)
+_spec = importlib.util.spec_from_file_location("corpus_review", os.path.join(HERE, "corpus-review.py"))
+_review = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_review)
 
 
 def resolve_default_corpus():
@@ -309,6 +315,22 @@ def make_handler(corpus, mcp=None, project_path=None):
                                 "note": "Run bin/corpus-scan.py to generate findings."})
                 return
 
+            if path == "/api/review":
+                try:
+                    self._json(_review.get_doc(corpus.root))
+                except SystemExit as exc:
+                    self._json({"findings": [], "note": str(exc)})
+                return
+
+            if path == "/api/review/export":
+                doc = _review.get_doc(corpus.root)
+                fmt = arg("format", "md")
+                if fmt == "json":
+                    self._json(doc)
+                else:
+                    self._send(200, _review.export_md(doc), "text/markdown; charset=utf-8")
+                return
+
             if path == "/api/open":
                 ref = arg("ref", "")
                 if not ref:
@@ -327,6 +349,38 @@ def make_handler(corpus, mcp=None, project_path=None):
                     self._json({"ok": False, "error": f"MCP call failed: {exc}"})
                 return
 
+            self._json({"error": "not found"}, 404)
+
+        def do_POST(self):
+            parsed = urllib.parse.urlparse(self.path)
+            length = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+            try:
+                body = json.loads(raw or "{}")
+            except ValueError:
+                self._json({"ok": False, "error": "invalid JSON body"}, 400)
+                return
+            if parsed.path == "/api/review/mark":
+                fid = body.get("id")
+                status = body.get("status")
+                if status not in _review.STATUSES:
+                    self._json({"ok": False, "error": f"status must be one of {_review.STATUSES}"}, 400)
+                    return
+                doc = _review.get_doc(corpus.root)
+                f = next((x for x in doc["findings"] if x["id"] == fid), None)
+                if not f:
+                    self._json({"ok": False, "error": f"no finding {fid}"}, 404)
+                    return
+                f["status"] = status
+                if body.get("severity"):
+                    f["reviewSeverity"] = body["severity"]
+                if body.get("note") is not None:
+                    f["note"] = body["note"]
+                f["reviewedBy"] = body.get("by", "web")
+                f["reviewedAt"] = _review.now()
+                _review.save_review(corpus.root, doc)
+                self._json({"ok": True, "finding": f})
+                return
             self._json({"error": "not found"}, 404)
 
     return Handler

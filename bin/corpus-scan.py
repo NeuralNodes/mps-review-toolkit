@@ -67,7 +67,7 @@ def scan(corpus):
     manifest = {e["file"]: e for e in json.load(open(os.path.join(corpus, "manifest.json"), encoding="utf-8"))}
     findings = []
 
-    def add(rel, ln, pattern, detail, snippet):
+    def add(rel, ln, pattern, detail, snippet, hint=None):
         e = manifest.get(rel, {})
         findings.append({
             "id": len(findings) + 1,
@@ -78,6 +78,7 @@ def scan(corpus):
             "detail": detail, "snippet": snippet.strip()[:200],
             "module": e.get("module", "?"), "model": e.get("model", "?"),
             "concept": e.get("concept", "?"), "ref": e.get("ref", ""),
+            "hint": hint,
         })
 
     for rel in manifest:
@@ -86,6 +87,8 @@ def scan(corpus):
             lines = open(p, encoding="utf-8", errors="replace").read().splitlines()
         except OSError:
             continue
+        file_text = "\n".join(lines)
+        is_js = "<script" in file_text
         for i, line in enumerate(lines):
             s = line.strip()
             m = re.search(r'\b(TODO|FIXME|XXX|HACK)\b', s)
@@ -111,14 +114,23 @@ def scan(corpus):
                     if lj.strip():
                         body.append(lj.strip())
                 noncomment = [b for b in body if not b.startswith("//")]
+                commented = any(b.startswith("//") for b in body)
+                # heuristic hints to flag likely false positives
+                hint = None
+                if is_js:
+                    hint = "JavaScript context (not Java)"
+                elif commented:
+                    hint = "commented catch — possibly intentional"
+                elif "is valid" in "\n".join(lines[max(0, i - 6):i]) and any(re.match(r'return\s+false', b) for b in noncomment):
+                    hint = "property-validator pattern (catch → false is the validation)"
                 if etype in ("Exception", "Throwable", "RuntimeException"):
-                    add(rel, i + 1, "BROAD_CATCH", etype, s)
+                    add(rel, i + 1, "BROAD_CATCH", etype, s, hint)
                 if not noncomment:
-                    add(rel, i + 1, "EMPTY_CATCH", etype, s)
+                    add(rel, i + 1, "EMPTY_CATCH", etype, s, hint)
                 elif all(re.match(r'return\b', b) for b in noncomment):
-                    add(rel, i + 1, "SWALLOW_RETURN_CATCH", etype, " | ".join(noncomment)[:80])
+                    add(rel, i + 1, "SWALLOW_RETURN_CATCH", etype, " | ".join(noncomment)[:80], hint)
                 elif any('printStackTrace()' in b for b in noncomment) and len(noncomment) <= 1:
-                    add(rel, i + 1, "STACKTRACE_ONLY_CATCH", etype, s)
+                    add(rel, i + 1, "STACKTRACE_ONLY_CATCH", etype, s, hint)
     return findings, len(manifest)
 
 
