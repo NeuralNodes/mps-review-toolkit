@@ -53,6 +53,14 @@
   .reviewbox select,.reviewbox input{background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:12px;}
   .reviewbox input[type=text]{flex:1;min-width:200px;}
   .reviewbox button{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 12px;cursor:pointer;font-size:12px;}
+  .src{font-size:10px;padding:1px 6px;border-radius:4px;}
+  .src.review{background:#6c9bd8;color:#1e1f22;} .src.scan{background:#3a3f4b;color:#9da0a8;}
+  .desc{padding:16px 20px;font-size:13.5px;line-height:1.6;max-width:900px;}
+  .desc h3{font-size:16px;margin:18px 0 8px;color:var(--accent2);} .desc h4{font-size:14px;margin:14px 0 6px;} .desc h5{font-size:13px;margin:10px 0 4px;}
+  .desc p{margin:8px 0;} .desc ul{margin:8px 0;padding-left:22px;} .desc li{margin:3px 0;}
+  .desc code{background:var(--panel);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:12px;color:var(--fn);}
+  .desc .mdpre{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;overflow-x:auto;white-space:pre;color:var(--fg);}
+  .desc b{color:var(--fg);}
   .ref{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;}
   .mini{background:var(--badge);color:var(--accent2);border:1px solid var(--border);border-radius:4px;font-size:11px;padding:1px 7px;cursor:pointer;}
   .mini:hover{border-color:var(--accent);}
@@ -123,6 +131,7 @@
       <div class="bar">
         <div class="filters">
           <select id="ffPattern"><option value="">all patterns</option></select>
+          <select id="ffSource"><option value="">all sources</option><option value="review">review (verified)</option><option value="scan">scan (patterns)</option></select>
           <select id="ffSev"><option value="">all severities</option><option>P1</option><option>P2</option><option>P3</option></select>
           <select id="ffStatus"><option value="">all statuses</option><option>open</option><option>confirmed</option><option>false-positive</option><option>fixed</option><option>wontfix</option></select>
           <select id="ffModule"><option value="">all modules</option></select>
@@ -240,29 +249,31 @@ async function loadFindings(){
   FINDINGS=r.findings||[];
   $('findCnt').textContent=FINDINGS.length?`(${FINDINGS.length})`:'';
   const fp=$('ffPattern');fp.innerHTML='<option value="">all patterns</option>';
-  [...new Set(FINDINGS.map(f=>f.pattern))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(FINDINGS.find(f=>f.pattern===p).label||p);fp.appendChild(o);});
+  [...new Set(FINDINGS.map(f=>f.pattern))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(p==='REVIEW'?'Review (verified findings)':(FINDINGS.find(f=>f.pattern===p).label||p));fp.appendChild(o);});
   if(!FINDINGS.length){$('findMeta').textContent=r.note||'No findings. Run bin/corpus-scan.py.';}
   renderFindings();
 }
 function renderFindings(){
-  const pat=$('ffPattern').value,sev=$('ffSev').value,st=$('ffStatus').value,mod=$('ffModule').value;
-  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&(!sev||effSev(f)===sev)&&(!st||f.status===st)&&(!mod||f.module===mod));
+  const pat=$('ffPattern').value,src=$('ffSource').value,sev=$('ffSev').value,st=$('ffStatus').value,mod=$('ffModule').value;
+  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&(!src||(f.source||'scan')===src)&&(!sev||effSev(f)===sev)&&(!st||f.status===st)&&(!mod||f.module===mod));
   const counts={};FINDINGS.forEach(f=>counts[f.status]=(counts[f.status]||0)+1);
   $('findMeta').textContent=`${list.length} of ${FINDINGS.length} · `+Object.entries(counts).map(([k,v])=>`${k}:${v}`).join(' ');
   const fl=$('findList');fl.innerHTML='';
   list.forEach(f=>{
     const d=document.createElement('div');d.className='finding';
+    const isReview=(f.source==='review');
+    const title=isReview?f.title:f.label;
+    const loc=isReview?(f.area||'review'):(f.file+':'+f.line);
     const opts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===f.status?'selected':''}>${s}</option>`).join('');
-    d.innerHTML=`<div class="badges"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="st ${f.status}">${f.status}</span><span class="badge">${esc(f.label)}</span>
-      <span class="loc">${esc(f.file)}:${f.line}</span></div>
+    d.innerHTML=`<div class="badges"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="src ${isReview?'review':'scan'}">${isReview?'review':'scan'}</span><span class="st ${f.status}">${f.status}</span>
+      <span class="loc">${esc(f.id)} · ${esc(loc)}</span></div>
+      <div class="snippet" style="color:var(--fg)">${esc(title)}</div>
       ${f.hint?`<div class="hint">⚑ ${esc(f.hint)}</div>`:''}
-      <div class="snippet">${esc(f.snippet)}</div>
       ${f.note?`<div class="hint" style="color:var(--accent2)">note: ${esc(f.note)}</div>`:''}
-      <div class="badges"><span class="badge">${esc(f.module)}</span><span class="badge">${esc(f.concept)}</span>
-      <select class="rowsel" onclick="event.stopPropagation()" onchange="markFinding('${f.id}',this.value)">${opts}</select>
-      <button class="mini" onclick="event.stopPropagation();copyRef('${esc(f.ref)}')">copy ref</button>
-      <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(f.ref)}')">open in MPS</button></div>`;
-    d.onclick=()=>{document.querySelectorAll('.finding.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');openFile(f.file,f.line,f);};
+      <div class="badges"><select class="rowsel" onclick="event.stopPropagation()" onchange="markFinding('${f.id}',this.value)">${opts}</select>
+      ${f.ref?`<button class="mini" onclick="event.stopPropagation();copyRef('${esc(f.ref)}')">copy ref</button>
+      <button class="mini open" onclick="event.stopPropagation();openInMps('${esc(f.ref)}')">open in MPS</button>`:''}</div>`;
+    d.onclick=()=>{document.querySelectorAll('.finding.active').forEach(x=>x.classList.remove('active'));d.classList.add('active');if(isReview)showDescription(f);else openFile(f.file,f.line,f);};
     fl.appendChild(d);
   });
 }
@@ -273,6 +284,35 @@ async function markFinding(id,status,extra){
   else toast('Mark failed: '+(r.error||''),true);
 }
 function exportReview(){window.open('/api/review/export?format=md','_blank');}
+function mdInline(s){return s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');}
+function md(src){
+  let s=esc(src);const codes=[];
+  s=s.replace(/```[\s\S]*?```/g,m=>{codes.push(m.slice(3,-3).replace(/^\w*\n/,''));return '\u0000C'+(codes.length-1)+'\u0000';});
+  s=s.replace(/^#### (.*)$/gm,'<h5>$1</h5>').replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>');
+  s=s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  s=s.replace(/^- (.*)$/gm,'<li>$1</li>');
+  s=s.split(/\n{2,}/).map(p=>{p=p.trim();if(!p)return '';
+    if(/^<(h\d|li)/.test(p))return p.includes('<li>')?'<ul>'+p+'</ul>':p;
+    if(p.startsWith('\u0000C'))return p;
+    return '<p>'+mdInline(p).replace(/\n/g,'<br>')+'</p>';}).join('');
+  return s.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<pre class="mdpre">'+codes[i]+'</pre>');
+}
+function showDescription(f){
+  currentFinding=f;
+  $('vempty').classList.add('hidden');
+  const vc=$('vcontent');vc.classList.remove('hidden');
+  const sopts=["open","confirmed","false-positive","fixed","wontfix"].map(s=>`<option ${s===f.status?'selected':''}>${s}</option>`).join('');
+  const sevopts=['','P1','P2','P3'].map(s=>`<option value="${s}" ${s===(f.reviewSeverity||'')?'selected':''}>${s||'severity'}</option>`).join('');
+  vc.innerHTML=`<div class="vhead">
+      <h2>${esc(f.id)} · ${esc(f.title)}</h2>
+      <div class="vmeta"><span class="sev ${effSev(f)}">${effSev(f)}</span><span class="badge">${esc(f.area||'review')}</span><span class="st ${f.status}">${f.status}</span></div>
+      ${f.ref?`<div class="refrow"><span class="ref">${esc(f.ref)}</span><button class="mini" onclick="copyRef('${esc(f.ref)}')">copy ref</button><button class="mini open" onclick="openInMps('${esc(f.ref)}')">Open in MPS</button></div>`:''}
+      <div class="reviewbox"><select id="rbStatus">${sopts}</select><select id="rbSev">${sevopts}</select>
+        <input type="text" id="rbNote" placeholder="note…" value="${esc(f.note||'')}"><button onclick="saveReviewBox()">Save review</button></div>
+    </div>
+    <div class="desc">${md(f.description||f.snippet||'')}</div>`;
+  vc.scrollTop=0;
+}
 let currentFinding=null;
 function saveReviewBox(){
   if(!currentFinding)return;

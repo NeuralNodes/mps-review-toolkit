@@ -42,6 +42,24 @@ agent can read those decisions — or the agent can record decisions and the use
 - **`status`**: `open` | `confirmed` | `false-positive` | `fixed` | `wontfix`.
 - **`note`**, **`reviewedBy`**, **`reviewedAt`** record the decision.
 
+## Two sources: scan vs review
+
+Findings have a **`source`** field:
+- **`scan`** — raw pattern findings from `corpus-scan.py` (id `F-001`…, `pattern`, `snippet`, `hint`).
+  Heuristic; needs triage.
+- **`review`** — verified findings imported from a review document (id `B1`, `BL-11`, `V4-1`…, with
+  `title`, `area`, and a full narrative **`description`**). These are the curated conclusions of a
+  review (e.g. `CODE_REVIEW_FULL.md`), made browsable in the Findings tab.
+
+Import a review document's findings:
+```bash
+python3 bin/corpus-import-review.py path/to/CODE_REVIEW_FULL.md --merge
+```
+This parses finding sections (`### B1 — Title (P1)`, `**V4-1 — Title (P2).**`), keeps the full
+description, extracts the severity, area and any node reference, and merges them into `review.json`
+(idempotent by id). In the UI, filter **source = review** to read the verified findings with their
+descriptions; the scan findings remain available for triage.
+
 ## The closed review loop
 
 ```

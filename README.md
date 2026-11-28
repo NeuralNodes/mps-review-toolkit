@@ -57,6 +57,7 @@ mps-review-toolkit/
 ├── bin/
 │   ├── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
 │   ├── corpus-scan.py   scan the corpus for logic patterns → findings.json
+│   ├── corpus-import-review.py  extract verified findings from a review .md → review.json
 │   ├── corpus-review.py manage review state (mark/export); harness-friendly CLI
 │   └── corpus-web.py    local web interface (search / browse / findings / view)
 ├── web/
@@ -98,9 +99,12 @@ python3 bin/corpus-web.py --corpus cache/<project>/export --port 8765
 Open **http://localhost:8765**. You get:
 - **Search** — regex/literal across the corpus, filter by module/concept, highlighted hits.
 - **Browse** — a module → model → root tree.
-- **Findings** — a review dashboard of logic-pattern findings (empty/swallowing catches, TODO/FIXME,
-  broad catches, debug prints, hardcoded colors), filterable by pattern/severity/module. Generate
-  them with `python3 bin/corpus-scan.py`.
+- **Findings** — a review dashboard with two sources: **scan** (logic-pattern findings from
+  `corpus-scan.py`: catches, TODO/FIXME, debug prints, hardcoded colors, with hints) and **review**
+  (the verified findings imported from a review document via `corpus-import-review.py`, e.g. B1–B17,
+  BL-1…BL-11, with their full descriptions). Filter by source/severity/status/module; click a review
+  finding to read its full description, or a scan finding to view the code. Mark status/severity/note
+  and export a report.
 - **Viewer** — the full PLAIN TEXT projection with line numbers, **syntax highlighting**, and a
   clickable **method outline**.
 - **Open in MPS** — a button that opens the node directly in the MPS editor (via the MCP server;
