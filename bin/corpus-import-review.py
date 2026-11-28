@@ -119,6 +119,10 @@ def main():
     if not os.path.isfile(args.doc):
         sys.exit(f"Not found: {args.doc}")
     findings = parse(open(args.doc, encoding="utf-8").read())
+    review_doc = os.path.basename(args.doc)
+    stem = os.path.splitext(review_doc)[0]
+    for f in findings:
+        f["reviewDoc"] = review_doc
     corpus = os.path.abspath(args.corpus or resolve_default_corpus())
     if args.merge:
         sys.path.insert(0, HERE)
@@ -126,12 +130,25 @@ def main():
         spec = importlib.util.spec_from_file_location("cr", os.path.join(HERE, "corpus-review.py"))
         cr = importlib.util.module_from_spec(spec); spec.loader.exec_module(cr)
         doc = cr.get_doc(corpus)
-        existing = {f["id"] for f in doc["findings"]}
+        by_id = {}
+        for f in doc["findings"]:
+            by_id.setdefault(f["id"], f)
         added = 0
+        tagged = 0
         for f in findings:
-            if f["id"] in existing:
-                continue
-            f.setdefault("key", f"review:{f['id']}")
+            fid = f["id"]
+            ex = by_id.get(fid)
+            if ex is not None:
+                ex_doc = ex.get("reviewDoc")
+                if ex_doc in (None, review_doc):
+                    # same review: tag the existing finding, preserve its marks
+                    if ex.get("reviewDoc") != review_doc:
+                        ex["reviewDoc"] = review_doc
+                        tagged += 1
+                    continue
+                # a different review with the same logical id: qualify the new id
+                f["id"] = f"{stem}-{fid}"
+            f.setdefault("key", f"review:{review_doc}:{fid}")
             f.setdefault("pattern", "REVIEW")
             f.setdefault("label", f["title"])
             f.setdefault("file", ""); f.setdefault("line", 0)
@@ -140,9 +157,10 @@ def main():
             f.setdefault("reviewSeverity", None); f.setdefault("note", "")
             f.setdefault("reviewedBy", None); f.setdefault("reviewedAt", None)
             doc["findings"].append(f)
+            by_id[f["id"]] = f
             added += 1
         cr.save_review(corpus, doc)
-        print(f"Merged {added} curated findings into {cr.review_path(corpus)} (total {len(doc['findings'])})")
+        print(f"Merged {added} new + tagged {tagged} (reviewDoc={review_doc}) into {cr.review_path(corpus)} (total {len(doc['findings'])})")
     else:
         out = args.out or os.path.join(corpus, "curated.json")
         json.dump({"source": "review", "doc": os.path.abspath(args.doc),

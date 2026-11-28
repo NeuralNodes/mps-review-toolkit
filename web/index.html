@@ -174,7 +174,7 @@
     <div id="findingsPanel" class="hidden">
       <div class="bar">
         <div class="filters">
-          <select id="ffSource" onchange="renderFindings()"><option value="">all sources</option><option value="review">review (verified)</option><option value="scan">scan (patterns)</option></select>
+          <select id="ffSource" onchange="renderFindings()"><option value="">all sources</option></select>
           <select id="ffSev" onchange="renderFindings()"><option value="">all severities</option><option>P1</option><option>P2</option><option>P3</option></select>
           <select id="ffStatus" onchange="renderFindings()"><option value="">all statuses</option><option>open</option><option>confirmed</option><option>false-positive</option><option>fixed</option><option>wontfix</option></select>
           <select id="ffPattern" onchange="renderFindings()"><option value="">all patterns</option></select>
@@ -278,12 +278,15 @@ async function loadFindings(){
   $('findCnt').textContent=FINDINGS.length?`(${FINDINGS.length})`:'';
   const fp=$('ffPattern');fp.innerHTML='<option value="">all patterns</option>';
   [...new Set(FINDINGS.map(f=>f.pattern))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=(p==='REVIEW'?'Review (verified findings)':(FINDINGS.find(f=>f.pattern===p).label||p));fp.appendChild(o);});
+  const fs=$('ffSource');fs.innerHTML='<option value="">all sources</option><option value="scan">scan (patterns)</option><option value="review">review (all verified)</option>';
+  [...new Set(FINDINGS.filter(f=>f.source==='review'&&f.reviewDoc).map(f=>f.reviewDoc))].sort().forEach(d=>{const o=document.createElement('option');o.value='review:'+d;o.textContent='review: '+d;fs.appendChild(o);});
   if(!FINDINGS.length){$('findMeta').textContent=r.note||'No findings. Run bin/corpus-scan.py.';}
   renderFindings();
 }
 function renderFindings(){
   const pat=$('ffPattern').value,src=$('ffSource').value,sev=$('ffSev').value,st=$('ffStatus').value,mod=$('ffModule').value;
-  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&(!src||(f.source||'scan')===src)&&(!sev||effSev(f)===sev)&&(!st||f.status===st)&&(!mod||f.module===mod));
+  const srcMatch=f=>{if(!src)return true;const s=f.source||'scan';if(src==='scan')return s==='scan';if(src==='review')return s==='review';if(src.startsWith('review:'))return s==='review'&&f.reviewDoc===src.slice(7);return true;};
+  const list=FINDINGS.filter(f=>(!pat||f.pattern===pat)&&srcMatch(f)&&(!sev||effSev(f)===sev)&&(!st||f.status===st)&&(!mod||f.module===mod));
   const counts={};FINDINGS.forEach(f=>counts[f.status]=(counts[f.status]||0)+1);
   $('findMeta').textContent=`${list.length} of ${FINDINGS.length} · `+Object.entries(counts).map(([k,v])=>`${k}:${v}`).join(' ');
   const fl=$('findList');fl.innerHTML='';
