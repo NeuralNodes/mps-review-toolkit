@@ -135,6 +135,7 @@
   <span class="stats" id="stats">loading…</span>
   <span class="spacer"></span>
   <span class="dir" id="dir"></span>
+  <button class="btn" onclick="openHelp('harness')" title="Copy a prompt for your AI harness">⚡ Generate review</button>
   <button class="iconbtn" onclick="openHelp('start')" title="Help & guide">?</button>
 </header>
 <nav>
@@ -146,7 +147,7 @@
   <div class="txt"><b>New here?</b> This tool lets you search MPS models like source code and review findings.
     <div class="sub">Generate a corpus, scan for issues, mark them, and export a report — with or without an AI harness.</div></div>
   <button class="primary" onclick="openHelp('start');dismissWelcome()">Guide me</button>
-  <button class="ghost" onclick="openHelp('harness')">Use a harness</button>
+  <button class="ghost" onclick="openHelp('harness')">⚡ Generate review</button>
   <button class="ghost" onclick="dismissWelcome()">Dismiss</button>
 </div>
 <main id="main">
@@ -204,7 +205,7 @@
     <div class="tabs" id="helpTabs">
       <button data-t="start" class="active" onclick="helpTab('start')">Start here</button>
       <button data-t="corpus" onclick="helpTab('corpus')">1 · Corpus</button>
-      <button data-t="harness" onclick="helpTab('harness')">2 · Harness</button>
+      <button data-t="harness" onclick="helpTab('harness')">⚡ Generate review</button>
       <button data-t="scan" onclick="helpTab('scan')">3 · Scan & review</button>
       <button data-t="export" onclick="helpTab('export')">4 · Export</button>
     </div>
@@ -351,6 +352,7 @@ async function openFile(rel,line,finding){const f=await (await fetch('/api/file?
 /* ---- help ---- */
 const HELP={
 start:`<h3>Welcome — the 5-step flow</h3>
+<div class="badges" style="margin:10px 0"><button class="btn" onclick="helpTab('harness')">⚡ Generate a review with your harness</button><span class="muted" style="align-self:center">copy one prompt, get a review you can open here</span></div>
 <p class="muted">This tool mirrors your MPS models as searchable text, finds issues, lets you review them, and exports a report. Follow these steps; each has its own tab above with details.</p>
 <div class="step"><div class="n">1</div><div class="c"><b>Generate the corpus.</b> A text mirror of your MPS models. Needs MPS open with the MCP server. <span class="pill">tab: Corpus</span></div></div>
 <div class="step"><div class="n">2</div><div class="c"><b>(Optional) Use a harness.</b> Let an AI agent (pi, Claude Code, Cursor) do the work via the load-prompt. <span class="pill">tab: Harness</span></div></div>
@@ -406,7 +408,30 @@ GET /api/review/export?format=json<button class="cp" onclick="copyText('GET /api
 };
 function openHelp(t){$('helpOverlay').classList.remove('hidden');helpTab(t||'start');}
 function closeHelp(){$('helpOverlay').classList.add('hidden');}
-function helpTab(t){document.querySelectorAll('#helpTabs button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));$('helpBody').innerHTML=HELP[t]||HELP.start;}
+function helpTab(t){document.querySelectorAll('#helpTabs button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));if(t==='harness'){renderHarness();return;}$('helpBody').innerHTML=HELP[t]||HELP.start;}
+let _pFull='',_pScan='';
+async function renderHarness(){
+  $('helpBody').innerHTML='<p class="muted">Loading prompt…</p>';
+  try{_pFull=(await (await fetch('/api/prompt?mode=review')).json()).prompt;_pScan=(await (await fetch('/api/prompt?mode=scan')).json()).prompt;}
+  catch(e){$('helpBody').innerHTML='<p>Could not load prompt: '+esc(''+e)+'</p>';return;}
+  $('helpBody').innerHTML=`
+  <h3>Generate a review with your harness</h3>
+  <p>Copy this prompt into your agent (<b>pi, Claude Code, Cursor</b>, …). It is <b>pre-filled with your toolkit and corpus paths</b> — nothing to edit. The agent generates the corpus, scans, verifies the findings against the models, and exports a review you can open right here.</p>
+  <div class="badges" style="margin:12px 0"><button class="btn" onclick="copyText(_pFull)">⧉ Copy full-review prompt</button><button class="btn ghost" onclick="copyText(_pScan)">Copy quick-scan prompt</button></div>
+  <div class="cmd" style="max-height:340px;overflow:auto;color:var(--fg)">${esc(_pFull)}</div>
+  <h3>What the agent will do</h3>
+  <ol><li>Read the toolkit docs and verify the MPS-MCP connection.</li>
+  <li>Generate the corpus (plain-text mirror of the models) via <code>mps/export.java</code>.</li>
+  <li>Scan for findings (<code>corpus-scan.py</code>) and initialise the review.</li>
+  <li><b>Verify</b> the P1/P2 findings against the models and mark them confirmed / false-positive.</li>
+  <li>Write a narrative review and import it (<code>corpus-import-review.py --merge</code>).</li>
+  <li>Export <code>report.md</code>.</li></ol>
+  <h3>Open the result here</h3>
+  <div class="cmd">python3 bin/corpus-web.py --corpus &lt;corpus&gt;   # then http://localhost:8765 → Findings tab<button class="cp" onclick="copyText('python3 bin/corpus-web.py')">copy</button></div>
+  <p class="muted">Use <b>source = review</b> in the Findings tab to read the verified findings with their descriptions. The web UI and the harness share <code>review.json</code>, so marks appear in both.</p>
+  <h3>Quick scan only</h3>
+  <p class="muted">Prefer just the pattern scan without deep verification? Use the quick-scan prompt (copy button above); findings stay 'open' for you to triage.</p>`;
+}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHelp();});
 
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});

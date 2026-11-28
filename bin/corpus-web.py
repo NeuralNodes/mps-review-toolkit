@@ -245,6 +245,50 @@ class MCPClient:
         return None
 
 
+def build_prompt(corpus_root, project_path, mode="review"):
+    toolkit = os.path.normpath(os.path.join(HERE, ".."))
+    proj = project_path or "the open MPS project's mpsProjectBaseDirectory (from mps_mcp_list_open_projects)"
+    scan_only = mode == "scan"
+    review_step = (
+        """6. Do a real review of the findings (do not just trust the scan):
+   - List them: python3 {tk}/bin/corpus-review.py --corpus {cp} list --status open
+   - For the P1/P2 and suspicious findings, verify against the actual models using the MCP tools
+     (mps_mcp_print_node, mps_mcp_query_nodes GET_TYPE, mps_mcp_check_root_node_problems) and by
+     reading the relevant source_gen / AlefJava code. Distinguish real defects from intentional
+     patterns (the scan 'hint' field flags likely false positives).
+   - Record each decision: python3 {tk}/bin/corpus-review.py --corpus {cp} mark <ID> <confirmed|false-positive|wontfix> --severity <P1|P2|P3> --note "<why>" --by agent
+   - Write a narrative review document (markdown) describing each confirmed finding (what/where/why/
+     manifestation/fix), then import it so it is browsable in the UI:
+     python3 {tk}/bin/corpus-import-review.py <path/to/review.md> --corpus {cp} --merge
+"""
+        if not scan_only else
+        """6. (Quick scan mode: skip deep verification; the findings remain 'open' for later review.)
+"""
+    )
+    return f"""Produce a code review of an MPS project using the MPS Review Toolkit, and make it openable in the toolkit's web interface.
+
+Toolkit location: {toolkit}
+Corpus directory: {corpus_root}
+MPS project: {proj}
+
+Steps:
+1. Read {toolkit}/LOAD-PROMPT.md and {toolkit}/docs/REVIEW-FORMAT.md and {toolkit}/docs/GOTCHAS.md.
+2. Verify the MPS-MCP connection: mps_mcp_list_open_projects. Use the project's mpsProjectBaseDirectory as projectPath on every MCP call. Tool names differ per harness; match the stable suffix mps_mcp_*.
+3. Generate the corpus (a plain-text mirror of the models):
+   - Edit {toolkit}/mps/export.java: set OUT_DIR = {corpus_root} and SCOPE_MODULES = {{}} (all modules).
+   - Insert it: mps_mcp_parse_java_and_insert with parameters={{"code":<contents of export.java>,"featureKind":"STATEMENTS","insert":{{"mode":"console"}}}} (parameters is a JSON string; no import/package in the code).
+   - Run: mps_mcp_run_console_command. Verify "EXPORT_DONE files=..." via mps_mcp_read_ide_log (grep EXPORT_).
+4. Scan for findings: python3 {toolkit}/bin/corpus-scan.py --corpus {corpus_root}
+5. Initialise the review state: python3 {toolkit}/bin/corpus-review.py --corpus {corpus_root} init
+{review_step}7. Export a report: python3 {toolkit}/bin/corpus-review.py --corpus {corpus_root} export --out {corpus_root}/report.md
+8. Tell me how to open the result:
+   python3 {toolkit}/bin/corpus-web.py --corpus {corpus_root}
+   then open http://localhost:8765 and use the Findings tab (filter source=review for the verified findings).
+
+Finish with a summary: counts by severity (P1/P2/P3), the confirmed defects, and the report location.
+"""
+
+
 def make_handler(corpus, mcp=None, project_path=None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
@@ -329,6 +373,19 @@ def make_handler(corpus, mcp=None, project_path=None):
                     self._json(doc)
                 else:
                     self._send(200, _review.export_md(doc), "text/markdown; charset=utf-8")
+                return
+
+            if path == "/api/prompt":
+                mode = arg("mode", "review")
+                pp = project_path
+                if not pp and mcp is not None:
+                    try:
+                        pp = mcp.detect_project()
+                    except Exception:
+                        pp = None
+                self._json({"prompt": build_prompt(corpus.root, pp, mode),
+                            "toolkit": os.path.normpath(os.path.join(HERE, "..")),
+                            "corpus": corpus.root})
                 return
 
             if path == "/api/open":
