@@ -11,7 +11,7 @@ Configurable constants at the top of `export.java`:
 |---|---|---|
 | `OUT_DIR` | output dir (per project) | `SET_OUT_DIR_HERE` (set per run) |
 | `SCOPE_MODULES` | modules; `{}` = all | `{}` (all) |
-| `ASPECTS` | aspect suffixes | behavior, typesystem, constraints, structure, generator, intentions, actions, plugin, translator |
+| `ASPECTS` | aspect suffixes | behavior, typesystem, constraints, structure, generator, intentions, actions, plugin, translator, dataFlow, feedback, migration, enumMigration, linguistics, projecthygiene, findUsages |
 
 - **Full project:** `SCOPE_MODULES = {}` (all modules). Note: renders thousands of roots on the EDT;
   may keep the MPS UI busy briefly. Start with a subset if needed.
