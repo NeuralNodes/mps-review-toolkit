@@ -1,19 +1,19 @@
-// MPS console export-script (optie B) — draait IN het MPS-proces via de console.
-// Rendert elke root van de geselecteerde aspecten naar PLAIN TEXT (editor-projectie)
-// via HeadlessEditorComponent en schrijft een grep-bare corpus + manifest.json.
+// MPS console export script (option B) — runs INSIDE the MPS process via the console.
+// Renders every root of the selected aspects to PLAIN TEXT (editor projection)
+// via HeadlessEditorComponent and writes a grep-able corpus + manifest.json.
 //
 // Insert via: mps_mcp_parse_java_and_insert (featureKind STATEMENTS, insert.mode console)
-// Run via:    mps_mcp_run_console_command  → lees EXPORT_DONE in idea.log / console.
+// Run via:    mps_mcp_run_console_command  → read EXPORT_DONE in idea.log / console.
 //
-// Configureerbaar via de constanten hieronder (SCOPE_MODULES, ASPECTS, OUT_DIR).
-// Let op: console-Java accepteert GEEN import/package; gebruik fully-qualified namen.
-// SModel.getModelName() retourneert String (niet SModelName!) — direct vergelijken.
-// Project-onafhankelijk: de repository wordt via IntelliJ ProjectManager + MPS ProjectHelper
-// gehaald (geen ALEF-specifieke classes nodig).
+// Configurable via the constants below (SCOPE_MODULES, ASPECTS, OUT_DIR).
+// Note: console Java accepts NO import/package; use fully-qualified names.
+// SModel.getModelName() returns String (not SModelName!) — compare directly.
+// Project-independent: the repository is obtained via IntelliJ ProjectManager + MPS ProjectHelper
+// (no project-specific classes needed).
 
 org.jetbrains.mps.openapi.module.SRepository repo = jetbrains.mps.ide.project.ProjectHelper.getProjectRepository(com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects()[0]);
-// VERPLICHT per run: zet OUT_DIR naar de absolute corpus-map, bv.
-//   <TOOLKIT_DIR>/cache/<PROJECT_NAAM>/export   (TOOLKIT_DIR = waar de toolkit staat).
+// REQUIRED per run: set OUT_DIR to the absolute corpus directory, e.g.
+//   <TOOLKIT_DIR>/cache/<PROJECT_NAME>/export   (TOOLKIT_DIR = where the toolkit lives).
 java.nio.file.Path OUT_DIR = java.nio.file.Paths.get("SET_OUT_DIR_HERE");
 String[] SCOPE_MODULES = {};
 String[] ASPECTS = {"behavior", "typesystem", "constraints", "structure", "generator", "intentions", "actions", "plugin", "translator"};

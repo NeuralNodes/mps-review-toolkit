@@ -1,76 +1,76 @@
-# Export via MCP — harness-onafhankelijk recept
+# Export via MCP — harness-independent recipe
 
-De corpus genereer je met **drie MCP-calls**. Dit werkt in élke harness die de MPS-MCP-server
-aanspreekt (pi, Claude Code, Cursor, een eigen MCP-client, …). Alleen de tool-naam-prefix
-verschilt per client; de stabiele suffix is `mps_mcp_*`.
+Generate the corpus with **three MCP calls**. This works in any harness that talks to the MPS-MCP
+server (pi, Claude Code, Cursor, a custom MCP client, …). Only the tool-name prefix differs per
+client; the stable suffix is `mps_mcp_*`.
 
-| Harness | Tool-naam voorbeeld |
+| Harness | Example tool name |
 |---|---|
 | pi | `mcp__mps__mps_mcp_parse_java_and_insert` |
-| Claude Code / generiek | `mcp__mps__mps_mcp_parse_java_and_insert` (of de door de client gekozen prefix) |
+| Claude Code / generic | `mcp__mps__mps_mcp_parse_java_and_insert` (or the client's chosen prefix) |
 
-Match op de **stabiele suffix** `mps_mcp_*`, niet op de prefix.
+Match on the **stable suffix** `mps_mcp_*`, not the prefix.
 
-## Vereisten
+## Requirements
 
-- MPS draait met het doelproject open; de MCP-server is verbonden.
-- `projectPath` = de `mpsProjectBaseDirectory` uit `mps_mcp_list_open_projects` (op élke call).
-- Geen project-specifieke imports nodig: `export.java` haalt de repository generiek op via
+- MPS running with the target project open; the MCP server connected.
+- `projectPath` = the `mpsProjectBaseDirectory` from `mps_mcp_list_open_projects` (on every call).
+- No project-specific imports needed: `export.java` obtains the repository generically via
   `ProjectHelper.getProjectRepository(ProjectManager…getOpenProjects()[0])`.
 
-## De drie calls
+## The three calls
 
-### 1. Insert het export-script als console-commando
+### 1. Insert the export script as a console command
 
 Tool: `mps_mcp_parse_java_and_insert`
 ```json
 {
   "projectPath": "<PROJECT_PAD>",
   "parameters": {
-    "code": "<inhoud van mps/export.java>",
+    "code": "<contents of mps/export.java>",
     "featureKind": "STATEMENTS",
     "insert": { "mode": "console" }
   }
 }
 ```
-- `parameters` is volgens het MCP-schema een **JSON-string** (serialiseer het object).
-- `featureKind: STATEMENTS` → verpakt als `BLCommand`; `insert.mode: console` → vervangt de console-input.
-- **Geen `import`/`package`** in de code; fully-qualified namen (zie GOTCHAS).
-- Succes: `ok: true`, geen `warnings` over unresolved names.
+- `parameters` is a **JSON string** per the MCP schema (serialize the object).
+- `featureKind: STATEMENTS` → wrapped as a `BLCommand`; `insert.mode: console` → replaces the console input.
+- **No `import`/`package`** in the code; fully-qualified names (see GOTCHAS).
+- Success: `ok: true`, no `warnings` about unresolved names.
 
-### 2. Run het console-commando
+### 2. Run the console command
 
 Tool: `mps_mcp_run_console_command`
 ```json
 { "projectPath": "<PROJECT_PAD>" }
 ```
-- Voert async uit (rendert alle roots in-process, schrijft de corpus).
-- Antwoord bevat `executed: true`; het resultaat lees je in stap 3.
+- Executes asynchronously (renders all roots in-process, writes the corpus).
+- The response contains `executed: true`; read the result in step 3.
 
-### 3. Verifieer
+### 3. Verify
 
 Tool: `mps_mcp_read_ide_log`
 ```json
 { "projectPath": "<PROJECT_PAD>", "sinceMinutes": 3, "minLevel": "INFO", "grep": "EXPORT_" }
 ```
-- Verwacht: `EXPORT_DONE files=N errors=M out=…`.
-- Bij compilefouten: `minLevel: "WARN"` toont SEVERE-regels met de gegenereerde `Main.java`-regelnummers.
+- Expect: `EXPORT_DONE files=N errors=M out=…`.
+- On compile errors: `minLevel: "WARN"` shows SEVERE lines with the generated `Main.java` line numbers.
 
-## Configureer export.java per run
+## Configure export.java per run
 
-Pas de constanten bovenaan aan:
-- `OUT_DIR` → `…/cache/<projectnaam>/export`
-- `SCOPE_MODULES` → `{}` (alle modules) of een subset
-- `ASPECTS` → gewenste aspecten
+Adjust the constants at the top:
+- `OUT_DIR` → `<TOOLKIT_DIR>/cache/<PROJECT_NAME>/export` (absolute directory)
+- `SCOPE_MODULES` → `{}` (all modules) or a subset
+- `ASPECTS` → desired aspects
 
-## Zonder harness / MCP (handmatig)
+## Without a harness / MCP (manual)
 
-`export.java` is geldige console-Java (FQN, geen imports). Een gebruiker kan de inhoud in de
-**MPS Console** (Tools ▸ Console) plaatsen en met Ctrl+Enter uitvoeren — geen MCP nodig.
-De projectional editor accepteert grote Java-blokken niet altijd via plakken; de MCP-route
-(stap 1) is de betrouwbare insert-manier. Daarna is de corpus gewoon grep-baar.
+`export.java` is valid console Java (FQN, no imports). A user can place its contents in the
+**MPS Console** (Tools ▸ Console) and run with Ctrl+Enter — no MCP needed. The projectional editor
+does not always accept large Java blocks via paste; the MCP route (step 1) is the reliable insert
+method. Afterwards the corpus is just grep-able.
 
-## pi-codemode (optioneel voorbeeld)
+## pi codemode (optional example)
 
-In pi kun je bovenstaande in één codemode-script doen (`tools["mcp__mps__mps_mcp_…"]({…})`).
-Dat is een gemak, geen vereiste — elk MCP-client kan de drie calls doen.
+In pi you can do the above in a single codemode script (`tools["mcp__mps__mps_mcp_…"]({…})`).
+That is a convenience, not a requirement — any MCP client can make the three calls.

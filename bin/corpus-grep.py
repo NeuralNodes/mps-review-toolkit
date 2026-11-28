@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""corpus-grep — doorzoek de MPS-review-corpus als gewone source code.
+"""corpus-grep — search the MPS review corpus like ordinary source code.
 
-De corpus (cache/export/) bevat de PLAIN TEXT-projectie van MPS-roots, gegenereerd
-door mps/export.java (optie B, draait in MPS). Dit script grept erdoorheen en koppelt
-treffers via manifest.json terug aan node-references (om gericht in MCP te duiken).
+The corpus (cache/<project>/export/) holds the PLAIN TEXT projection of MPS roots, generated
+by mps/export.java (option B, runs inside MPS). This script greps it and links hits back to
+node references via manifest.json (to jump into MCP precisely).
 
-Gebruik:
-  corpus-grep.py PATTERN                 # regex over alle bestanden, met node-ref
-  corpus-grep.py PATTERN --files         # alleen bestandsnamen
-  corpus-grep.py PATTERN --module regelspraak --concept ConceptBehavior
-  corpus-grep.py PATTERN --literal       # letterlijke string i.p.v. regex
-  corpus-grep.py --list                  # toon modules/modellen/aspecten in de corpus
-  corpus-grep.py --ref FILE              # toon de node-ref(s) van een bestand
+Usage:
+  corpus-grep.py PATTERN                 # regex over all files, with node ref
+  corpus-grep.py PATTERN --files         # file names only
+  corpus-grep.py PATTERN --module somelanguage --concept ConceptBehavior
+  corpus-grep.py PATTERN --literal       # literal string instead of regex
+  corpus-grep.py --list                  # show modules/models/aspects in the corpus
+  corpus-grep.py --ref FILE              # show the node ref(s) of a file
 
-Werkt offline (geen MCP nodig); alleen de corpus-bestanden + manifest.json.
+Works offline (no MCP needed); only the corpus files + manifest.json.
 """
 import argparse, json, os, re, sys, collections
 
@@ -22,7 +22,7 @@ CACHE_ROOT = os.path.normpath(os.path.join(HERE, "..", "cache"))
 
 
 def resolve_default_corpus():
-    """Vind de corpus zonder hardcoded pad: cache/export, of cache/<project>/export."""
+    """Find the corpus without a hardcoded path: cache/export, or cache/<project>/export."""
     direct = os.path.join(CACHE_ROOT, "export")
     if os.path.isdir(direct):
         return direct
@@ -35,7 +35,7 @@ def resolve_default_corpus():
     if len(candidates) == 1:
         return candidates[0]
     if len(candidates) > 1:
-        sys.exit("Meerdere corpora gevonden; kies met --corpus:\n  " + "\n  ".join(candidates))
+        sys.exit("Multiple corpora found; choose with --corpus:\n  " + "\n  ".join(candidates))
     return direct
 
 
@@ -57,23 +57,23 @@ def iter_txt(corpus):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Grep de MPS-review-corpus met node-ref-koppeling.")
-    ap.add_argument("pattern", nargs="?", help="zoekpatroon (regex, of --literal)")
-    ap.add_argument("--corpus", default=None, help="corpus-map (default: auto-detectie onder cache/)")
-    ap.add_argument("--files", action="store_true", help="toon alleen bestandsnamen")
-    ap.add_argument("--literal", action="store_true", help="letterlijke match i.p.v. regex")
-    ap.add_argument("--module", help="filter op module")
-    ap.add_argument("--model", help="filter op model")
-    ap.add_argument("--concept", help="filter op concept")
-    ap.add_argument("--list", action="store_true", help="toon corpus-inhoud (modules/modellen)")
-    ap.add_argument("--ref", metavar="FILE", help="toon node-ref(s) van een relatief bestand")
+    ap = argparse.ArgumentParser(description="Grep the MPS review corpus with node-ref linkage.")
+    ap.add_argument("pattern", nargs="?", help="search pattern (regex, or --literal)")
+    ap.add_argument("--corpus", default=None, help="corpus dir (default: auto-detect under cache/)")
+    ap.add_argument("--files", action="store_true", help="show file names only")
+    ap.add_argument("--literal", action="store_true", help="literal match instead of regex")
+    ap.add_argument("--module", help="filter by module")
+    ap.add_argument("--model", help="filter by model")
+    ap.add_argument("--concept", help="filter by concept")
+    ap.add_argument("--list", action="store_true", help="show corpus contents (modules/models)")
+    ap.add_argument("--ref", metavar="FILE", help="show node ref(s) of a relative file")
     ap.add_argument("-i", "--ignore-case", action="store_true")
-    ap.add_argument("--max", type=int, default=200, help="max treffers (default 200)")
+    ap.add_argument("--max", type=int, default=200, help="max hits (default 200)")
     args = ap.parse_args()
 
     corpus = os.path.abspath(args.corpus or resolve_default_corpus())
     if not os.path.isdir(corpus):
-        sys.exit(f"Corpus niet gevonden: {corpus}\nGenereer eerst via mps/export.java (zie LOAD-PROMPT.md).")
+        sys.exit(f"Corpus not found: {corpus}\nGenerate it first via mps/export.java (see LOAD-PROMPT.md).")
     manifest = load_manifest(corpus)
 
     if args.list:
@@ -84,18 +84,18 @@ def main():
                 per[(parts[0], parts[1])] += 1
         for (mod, model), c in sorted(per.items()):
             print(f"{c:5d}  {mod}/{model}")
-        print(f"\nTotaal: {len(manifest)} roots in {len(per)} modellen.")
+        print(f"\nTotal: {len(manifest)} roots in {len(per)} models.")
         return
 
     if args.ref:
         e = manifest.get(args.ref)
         if not e:
-            sys.exit(f"Niet in manifest: {args.ref}")
+            sys.exit(f"Not in manifest: {args.ref}")
         print(json.dumps(e, indent=2, ensure_ascii=False))
         return
 
     if not args.pattern:
-        ap.error("pattern verplicht (of --list / --ref)")
+        ap.error("pattern required (or --list / --ref)")
     flags = re.IGNORECASE if args.ignore_case else 0
     pat = re.compile(re.escape(args.pattern) if args.literal else args.pattern, flags)
 
@@ -124,14 +124,14 @@ def main():
                     print(f"    └─ {ref}  [{e.get('concept','?')}]")
                     hits += 1
                     if hits >= args.max:
-                        print(f"\n… afgekapt op {args.max} treffers (--max).")
+                        print(f"\n… truncated at {args.max} hits (--max).")
                         return
         if file_hit:
             matched_files.add(rel)
             if args.files:
                 print(rel)
     if not args.files:
-        print(f"\n{hits} treffers in {len(matched_files)} bestanden.")
+        print(f"\n{hits} hits in {len(matched_files)} files.")
 
 
 if __name__ == "__main__":

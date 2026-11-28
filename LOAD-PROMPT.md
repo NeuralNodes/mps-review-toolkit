@@ -1,75 +1,75 @@
-# Load-prompt — MPS Review Toolkit (harness- én locatie-onafhankelijk)
+# Load prompt — MPS Review Toolkit (harness- and location-independent)
 
-Plak onderstaande in een willekeurige agent/harness met MPS-MCP (pi, Claude Code, Cursor, …).
-De toolkit kan overal staan (gekloond, gedeeld, andere machine). **`TOOLKIT_DIR` = de absolute
-map waar dit `LOAD-PROMPT.md` staat** — de agent leidt die af uit de locatie van dit bestand
-(en vervangt `<TOOLKIT_DIR>` overal door die map). Geen hardcoded paden.
+Paste the block below into any agent/harness with MPS-MCP (pi, Claude Code, Cursor, …).
+The toolkit can live anywhere (cloned, shared, another machine). **`TOOLKIT_DIR` = the absolute
+directory containing this `LOAD-PROMPT.md`** — the agent derives it from this file's location
+and substitutes `<TOOLKIT_DIR>` everywhere. No hardcoded paths.
 
 ---
 
 ```
-TOOLKIT_DIR = de absolute map van dit LOAD-PROMPT.md-bestand (de toolkit-root).
-Lees <TOOLKIT_DIR>/README.md, <TOOLKIT_DIR>/docs/USAGE.md en <TOOLKIT_DIR>/docs/GOTCHAS.md.
-Deze toolkit geeft je grep-bare toegang tot MPS-modellen via een PLAIN TEXT-corpus.
+TOOLKIT_DIR = the absolute directory of this LOAD-PROMPT.md file (the toolkit root).
+Read <TOOLKIT_DIR>/README.md, <TOOLKIT_DIR>/docs/USAGE.md and <TOOLKIT_DIR>/docs/GOTCHAS.md.
+This toolkit gives you grep-able access to MPS models via a PLAIN TEXT corpus.
 
-1. Verifieer de MPS-MCP-verbinding: mps_mcp_list_open_projects. Gebruik de
-   mpsProjectBaseDirectory van het open project als projectPath op élke MCP-call;
-   noem dit PROJECT_PAD en de projectnaam PROJECT_NAAM.
-   (Geen project open? Vraag de gebruiker MPS te starten / het project te openen.)
-   Tool-namen verschillen per harness; match op de stabiele suffix mps_mcp_*.
+1. Verify the MPS-MCP connection: mps_mcp_list_open_projects. Use the open project's
+   mpsProjectBaseDirectory as projectPath on EVERY MCP call; call it PROJECT_PAD and the
+   project name PROJECT_NAME.
+   (No project open? Ask the user to start MPS / open the project.)
+   Tool names differ per harness; match on the stable suffix mps_mcp_*.
 
-2. Genereer de corpus voor dit project (zie <TOOLKIT_DIR>/mps/export-via-mcp.md):
-   a. Pas <TOOLKIT_DIR>/mps/export.java aan:
-      - OUT_DIR = <TOOLKIT_DIR>/cache/<PROJECT_NAAM>/export   (absolute map)
-      - SCOPE_MODULES = {} voor alle modules, of een subset
-      - ASPECTS = de gewenste aspecten (default staat goed voor code-review)
-   b. Drie MCP-calls:
-      - mps_mcp_parse_java_and_insert: parameters={code:<inhoud export.java>,
-        featureKind:"STATEMENTS", insert:{mode:"console"}}  (parameters als JSON-string;
-        geen import/package in de code)
+2. Generate the corpus for this project (see <TOOLKIT_DIR>/mps/export-via-mcp.md):
+   a. Edit <TOOLKIT_DIR>/mps/export.java:
+      - OUT_DIR = <TOOLKIT_DIR>/cache/<PROJECT_NAME>/export   (absolute directory)
+      - SCOPE_MODULES = {} for all modules, or a subset
+      - ASPECTS = the desired aspects (the default is good for code review)
+   b. Three MCP calls:
+      - mps_mcp_parse_java_and_insert: parameters={code:<contents of export.java>,
+        featureKind:"STATEMENTS", insert:{mode:"console"}}  (parameters as a JSON string;
+        no import/package declarations in the code)
       - mps_mcp_run_console_command
-      - mps_mcp_read_ide_log: grep "EXPORT_" → verwacht "EXPORT_DONE files=… errors=…"
-   c. Controleer: python3 <TOOLKIT_DIR>/bin/corpus-grep.py --list
+      - mps_mcp_read_ide_log: grep "EXPORT_" → expect "EXPORT_DONE files=… errors=…"
+   c. Check: python3 <TOOLKIT_DIR>/bin/corpus-grep.py --list
 
-3. Analyseer offline over de corpus (geen MCP nodig):
+3. Analyze offline over the corpus (no MCP needed):
    - python3 <TOOLKIT_DIR>/bin/corpus-grep.py PATTERN [--module X --concept Y --files --literal]
-   - of gewone grep/rg over <TOOLKIT_DIR>/cache/<PROJECT_NAAM>/export/
-   Elke treffer toont de node-reference (manifest.json) voor gerichte MCP-verificatie.
+   - or plain grep/rg over <TOOLKIT_DIR>/cache/<PROJECT_NAME>/export/
+   Every hit shows the node reference (manifest.json) for precise MCP verification.
 
-4. Voor diepe verificatie/bewerking: MCP op de node-refs — mps_mcp_print_node (PLAIN TEXT/JSON),
-   mps_mcp_query_nodes GET_TYPE, mps_mcp_check_root_node_problems. Bewerken: alleen via MCP,
-   nooit de .mps-XML of de corpus-bestanden (read-only projecties).
+4. For deep verification/editing: MCP on the node refs — mps_mcp_print_node (PLAIN TEXT/JSON),
+   mps_mcp_query_nodes GET_TYPE, mps_mcp_check_root_node_problems. Editing: only via MCP,
+   never the .mps XML or the corpus files (read-only projections).
 
-Belangrijkste gotchas (zie docs/GOTCHAS.md):
-- renderText().getText()  (NIET toString() → object-hash)
-- SModel.getModelName() retourneert String (niet SModelName); direct vergelijken
-- console-Java: fully-qualified namen, GEEN import/package declarations
-- repository generiek: ProjectHelper.getProjectRepository(ProjectManager…getOpenProjects()[0])
-- de find-usages-index indexeert statement-level concepten (CatchClause/TryCatchStatement) NIET
-- enum-== in MPS is canonieke identiteit (getEnum == getMember) → geen bug
+Key gotchas (see docs/GOTCHAS.md):
+- renderText().getText()  (NOT toString() → object hash)
+- SModel.getModelName() returns String (not SModelName); compare directly
+- console Java: fully-qualified names, NO import/package declarations
+- repository generically: ProjectHelper.getProjectRepository(ProjectManager…getOpenProjects()[0])
+- the find-usages index does NOT index statement-level concepts (CatchClause/TryCatchStatement)
+- enum == in MPS is canonical identity (getEnum == getMember) → not a bug
 
-Geef daarna een korte samenvatting van de corpus (modules/modellen/roots) en wacht op mijn opdracht.
+Then give a short summary of the corpus (modules/models/roots) and wait for my instruction.
 ```
 
 ---
 
-## Snelle variant (corpus bestaat al)
+## Quick variant (corpus already exists)
 
 ```
-TOOLKIT_DIR = de absolute map van dit LOAD-PROMPT.md-bestand.
-Lees <TOOLKIT_DIR>/README.md en <TOOLKIT_DIR>/docs/GOTCHAS.md.
-De MPS-review-corpus staat in <TOOLKIT_DIR>/cache/<PROJECT_NAAM>/export/ (kies de projectmap).
-Gebruik <TOOLKIT_DIR>/bin/corpus-grep.py (of grep) om de modellen te doorzoeken; elke treffer
-heeft een node-reference voor MCP-verificatie. Verifieer de MCP-verbinding
-(mps_mcp_list_open_projects) en wacht op mijn opdracht.
+TOOLKIT_DIR = the absolute directory of this LOAD-PROMPT.md file.
+Read <TOOLKIT_DIR>/README.md and <TOOLKIT_DIR>/docs/GOTCHAS.md.
+The MPS review corpus is in <TOOLKIT_DIR>/cache/<PROJECT_NAME>/export/ (pick the project dir).
+Use <TOOLKIT_DIR>/bin/corpus-grep.py (or grep) to search the models; every hit has a node
+reference for MCP verification. Verify the MCP connection (mps_mcp_list_open_projects) and
+wait for my instruction.
 ```
 
 ## Notes
 
-- De toolkit is **locatie-onafhankelijk**: kloon/plaats hem ergens, `TOOLKIT_DIR` volgt uit de locatie.
-- **Harness-onafhankelijk**: elke agent met MPS-MCP; match op de `mps_mcp_*`-suffix.
-- **Project-onafhankelijk**: `export.java` gebruikt geen project-specifieke classes; per project
-  een eigen `cache/<PROJECT_NAAM>/export/`.
-- `mps/export.java` is het enige dat je per run aanpast (OUT_DIR / SCOPE_MODULES / ASPECTS).
-- Regenereer na modelwijzigingen of MAKE; de corpus is een momentopname.
-- Zonder MCP: een gebruiker kan export.java in de MPS Console uitvoeren (zie export-via-mcp.md).
+- The toolkit is **location-independent**: clone/place it anywhere, `TOOLKIT_DIR` follows from the location.
+- **Harness-independent**: any agent with MPS-MCP; match on the `mps_mcp_*` suffix.
+- **Project-independent**: `export.java` uses no project-specific classes; a separate
+  `cache/<PROJECT_NAME>/export/` per project.
+- `mps/export.java` is the only thing you adjust per run (OUT_DIR / SCOPE_MODULES / ASPECTS).
+- Regenerate after model changes or MAKE; the corpus is a snapshot.
+- Without MCP: a user can run export.java in the MPS Console (see export-via-mcp.md).

@@ -1,80 +1,83 @@
-# Usage — voorbeelden
+# Usage — examples
 
-## Corpus genereren
+## Generate the corpus
 
-Zie `LOAD-PROMPT.md` en `mps/export-via-mcp.md` (harness-onafhankelijk MCP-recept). Kern: pas
-`mps/export.java` aan en insert+run via MCP (drie calls).
+See `LOAD-PROMPT.md` and `mps/export-via-mcp.md` (harness-independent MCP recipe). Core: adjust
+`mps/export.java` and insert+run via MCP (three calls).
 
-Configureerbare constanten bovenaan `export.java`:
+Configurable constants at the top of `export.java`:
 
-| Constante | Betekenis | Default |
+| Constant | Meaning | Default |
 |---|---|---|
-| `OUT_DIR` | uitvoermap (per project) | `…/cache/export` |
-| `SCOPE_MODULES` | modules; `{}` = alle | `{"regelspraak","gegevensspraak"}` |
-| `ASPECTS` | aspect-suffixen | behavior, typesystem, constraints, structure, generator, intentions, actions, plugin, translator |
+| `OUT_DIR` | output dir (per project) | `SET_OUT_DIR_HERE` (set per run) |
+| `SCOPE_MODULES` | modules; `{}` = all | `{}` (all) |
+| `ASPECTS` | aspect suffixes | behavior, typesystem, constraints, structure, generator, intentions, actions, plugin, translator |
 
-- **Full project:** `SCOPE_MODULES = {}` (alle modules). Let op: rendert duizenden roots op de EDT;
-  kan de MPS-UI even bezighouden. Begin eventueel met een subset.
-- **Alleen behavior:** `ASPECTS = {"behavior"}`.
-- **Aspect-modellen** heten `<taal>.<aspect>` (bv. `regelspraak.typesystem`); generator-modellen
-  `…templates@generator`. De filter dekt beide.
+- **Full project:** `SCOPE_MODULES = {}` (all modules). Note: renders thousands of roots on the EDT;
+  may keep the MPS UI busy briefly. Start with a subset if needed.
+- **Behavior only:** `ASPECTS = {"behavior"}`.
+- **Aspect models** are named `<language>.<aspect>` (e.g. `regelspraak.typesystem`); generator models
+  `…templates@generator`. The filter covers both.
 
-Na afloop: `EXPORT_DONE files=N errors=M out=…` in `idea.log` (grep `EXPORT_`).
+When done: `EXPORT_DONE files=N errors=M out=…` in `idea.log` (grep `EXPORT_`).
 
-## Zoeken (offline)
+## Search (offline)
 
 ```bash
-cd <TOOLKIT_DIR>   # de map waar de toolkit staat (waar LOAD-PROMPT.md ligt)
+cd <TOOLKIT_DIR>   # the directory where the toolkit lives (where LOAD-PROMPT.md is)
 
-# overzicht van de corpus
+# corpus overview
 python3 bin/corpus-grep.py --list
 
-# regex met node-ref-koppeling
-python3 bin/corpus-grep.py "filterCurrent"
-python3 bin/corpus-grep.py "getEnum.*==" --module regelspraak
+# regex with node-ref linkage
+python3 bin/corpus-grep.py "someMethod"
+python3 bin/corpus-grep.py "getEnum.*==" --module somelanguage
 python3 bin/corpus-grep.py "catch" --files
 
-# letterlijk, hoofdletterongevoelig
+# literal, case-insensitive
 python3 bin/corpus-grep.py "TODO" --literal -i
 
-# node-ref van een bestand
-python3 bin/corpus-grep.py --ref regelspraak/regelspraak.behavior/AantalQuantificatie_Behavior.txt
+# node ref of a file
+python3 bin/corpus-grep.py --ref somelanguage/somelanguage.behavior/SomeConcept_Behavior.txt
 
-# andere corpus (ander project)
+# another corpus (another project)
 python3 bin/corpus-grep.py "pattern" --corpus cache/<project>/export
 ```
 
-Of gewoon:
+Or plainly:
 ```bash
-grep -rn "filterCurrent" cache/export/
-rg "getEnum" cache/export/ -l
+grep -rn "someMethod" cache/<project>/export/
+rg "getEnum" cache/<project>/export/ -l
 ```
 
-## Van treffer naar model
+`corpus-grep.py` auto-detects the corpus under `cache/` (a single `cache/export` or a single
+`cache/<project>/export`); with several projects, pass `--corpus`.
 
-Elke treffer toont `└─ r:<model>(<naam>)/<id>  [Concept]`. Gebruik die node-ref:
+## From hit to model
+
+Every hit shows `└─ r:<model>(<name>)/<id>  [Concept]`. Use that node ref:
 ```
-mps_mcp_print_node(nodeReference=<ref>, format="JSON" of "PLAIN TEXT")
+mps_mcp_print_node(nodeReference=<ref>, format="JSON" or "PLAIN TEXT")
 mps_mcp_query_nodes(operation="GET_TYPE", parameters={"nodeReference": <operand-ref>})
 mps_mcp_check_root_node_problems(nodeReference=<ref>)
 ```
-Bewerken: `mps_mcp_update_node` / `alter_nodes` — **nooit** de `.mps`-XML of de corpus-bestanden
-(die zijn read-only projecties; regenereren overschrijft ze).
+Editing: `mps_mcp_update_node` / `alter_nodes` — **never** the `.mps` XML or the corpus files
+(they are read-only projections; regeneration overwrites them).
 
-## Review-patronen (bewezen in ALEF)
+## Review patterns (worked example: ALEF, open source)
 
 ```bash
-# reference-equality op objecten (let op: enum-== is canoniek, geen bug — zie GOTCHAS)
+# reference equality on objects (note: enum == is canonical, not a bug — see GOTCHAS)
 python3 bin/corpus-grep.py "== " --module regelspraak
-# lege/swallow catches
+# empty/swallow catches
 python3 bin/corpus-grep.py "catch" --files
-# deling door variabele noemer
-python3 bin/corpus-grep.py "/ [a-z]" 
+# division by a variable denominator
+python3 bin/corpus-grep.py "/ [a-z]"
 # TODO/FIXME
 python3 bin/corpus-grep.py "TODO|FIXME"
 ```
 
-## Versheid
+## Freshness
 
-De corpus is een momentopname. Regenereer na modelwijzigingen of MAKE. `source_gen` (gegenereerde
-Java) is een alternatief lees-oppervlak voor BL-code; de corpus dekt ook de declaratieve aspecten.
+The corpus is a snapshot. Regenerate after model changes or MAKE. `source_gen` (generated Java) is
+an alternative reading surface for BL code; the corpus also covers the declarative aspects.

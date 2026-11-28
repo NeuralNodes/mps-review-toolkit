@@ -1,72 +1,79 @@
 # MPS Review Toolkit
 
-Grep-bare toegang tot JetBrains MPS-modellen voor code-review en analyse — **branch- en project-onafhankelijk**.
+Grep-able access to JetBrains MPS models for code review and analysis — **branch-, harness- and location-independent**.
 
-## Het probleem
+## The problem
 
-MPS-modellen zijn opaque XML (`.mps`); je kunt er niet doorheen grep'en als door source code.
-Elke inspectie via de MCP-tools kost een round-trip (en de find-usages-index indexeert statement-level
-concepten niet). Dat maakt breed ontdekken en logica lezen traag en frictievol.
+MPS models are opaque XML (`.mps`); you cannot grep them like source code. Every inspection via
+the MCP tools costs a round-trip (and the find-usages index does not index statement-level
+concepts). That makes broad discovery and logic reading slow and friction-heavy.
 
-## De oplossing
+## The solution
 
-Een **tekst-spiegel van de modellen**: een console-script draait *in MPS* (optie B), rendert elke root
-naar zijn **PLAIN TEXT-editor-projectie** (via `HeadlessEditorComponent`), en schrijft die naar een
-grep-bare corpus op schijf. Daarna zoek/lees je offline als over gewone source code, met node-references
-om gericht in MCP te duiken.
+A **text mirror of the models**: a console script runs *inside MPS* (option B), renders every root
+to its **PLAIN TEXT editor projection** (via `HeadlessEditorComponent`), and writes it to a
+grep-able corpus on disk. You then search/read offline like ordinary source code, with node
+references to jump into MCP precisely.
 
 ```
-MPS (IDE, draait al)  ──renderText().getText()──►  cache/export/<module>/<model>/<root>.txt
-   ▲                                                   │
-   │ MCP (insert + run console-script)                 │ grep / read (offline)
-   │                                                   ▼
-agent/harness (MCP)  ◄──────────────────────────  bin/corpus-grep.py  (treffer → node-ref)
+MPS (IDE, already running)  ──renderText().getText()──►  cache/<project>/export/<module>/<model>/<root>.txt
+   ▲                                                          │
+   │ MCP (insert + run console script)                        │ grep / read (offline)
+   │                                                          ▼
+agent/harness (MCP)  ◄───────────────────────────────  bin/corpus-grep.py  (hit → node ref)
 ```
 
-## Structuur
+## Structure
 
 ```
 mps-review-toolkit/
-├── README.md            dit bestand
-├── LOAD-PROMPT.md       ★ plak dit in een harness om de toolkit te laden (elk project/branch)
+├── README.md            this file
+├── LOAD-PROMPT.md       ★ paste this into a harness to load the toolkit (any project/branch)
 ├── bin/
-│   └── corpus-grep.py   grep over de corpus + node-ref-koppeling (offline, geen MCP)
+│   └── corpus-grep.py   grep the corpus + node-ref linkage (offline, no MCP)
 ├── mps/
-│   ├── export.java      het console-export-script (optie B; configureerbaar)
-│   └── export-via-mcp.md harness-onafhankelijk MCP-recept (insert + run + verifieer)
+│   ├── export.java      the console export script (option B; configurable)
+│   └── export-via-mcp.md harness-independent MCP recipe (insert + run + verify)
 ├── docs/
-│   ├── ARCHITECTURE.md  hoe het werkt, waar het draait
-│   ├── USAGE.md         gebruik + voorbeelden
-│   └── GOTCHAS.md       de ontdekte MCP/API-kuilen (lees dit!)
+│   ├── ARCHITECTURE.md  how it works, where it runs
+│   ├── USAGE.md         usage + examples
+│   └── GOTCHAS.md       the discovered MCP/API pitfalls (read this!)
 └── cache/
-    └── export/          de corpus (gegenereerd, niet committen)
+    └── <project>/export/  the corpus (generated, do not commit)
 ```
 
 ## Quickstart
 
-1. **Lees `LOAD-PROMPT.md`** en plak die in je harness (elke agent met MPS-MCP).
-2. De agent genereert de corpus voor het open project (via `mps/export.java` + MCP).
-3. Zoek offline:
+1. **Read `LOAD-PROMPT.md`** and paste it into your harness (any agent with MPS-MCP).
+2. The agent generates the corpus for the open project (via `mps/export.java` + MCP).
+3. Search offline:
    ```bash
-   python3 bin/corpus-grep.py "filterCurrent"
-   python3 bin/corpus-grep.py "getEnum.*==" --module regelspraak
+   python3 bin/corpus-grep.py "someMethod"
+   python3 bin/corpus-grep.py "getEnum.*==" --module somelanguage
    python3 bin/corpus-grep.py --list
-   grep -rn "catch" cache/export/
+   grep -rn "catch" cache/<project>/export/
    ```
-4. Elke treffer toont de **node-reference** → gebruik die voor MCP-verificatie/edit.
+4. Every hit shows the **node reference** → use it for MCP verification/editing.
 
-## Waarom optie B (in MPS) en niet de XML parsen?
+## Why option B (inside MPS) and not parsing the XML?
 
-- De `.mps`-XML gebruikt opaque IDs; semantisch lezen kan niet, bewerken corrupt modellen.
-- `HeadlessEditorComponent.getRootCell().renderText().getText()` geeft de **echte editor-notatie**,
-  trouw aan het model, voor élk aspect (behavior, typesystem, constraints, structure, generator, …).
-- Eén console-trigger rendert alles in-process (snel, geen per-knoop HTTP).
+- `.mps` XML uses opaque IDs; semantic reading is impossible, editing corrupts models.
+- `HeadlessEditorComponent.getRootCell().renderText().getText()` gives the **real editor notation**,
+  faithful to the model, for every aspect (behavior, typesystem, constraints, structure, generator, …).
+- One console trigger renders everything in-process (fast, no per-node HTTP).
 
-## Grenzen
+## Why not TextGen?
 
-- **Read-only spiegel** voor analyse; bewerken blijft via MCP (het model is de bron van waarheid).
-- Momentopname: regenereer na modelwijzigingen/MAKE.
-- Dekking = de gekozen `ASPECTS`/`SCOPE_MODULES` (default: code-bearing aspecten).
-- Voor BL-Java is `source_gen` ook leesbaar; de corpus vult vooral de declaratieve aspecten aan.
+TextGen (`jetbrains.mps.lang.textGen`) is a per-language defined serialization. Many DSLs (e.g. the
+ALEF core languages, an open-source example) have **no TextGen** — they are projectional-only. The
+editor projection via `HeadlessEditorComponent` works for any language with an editor, so it is the
+universal route.
 
-Zie `docs/USAGE.md` voor details en `docs/GOTCHAS.md` voor de valkuilen.
+## Limits
+
+- **Read-only mirror** for analysis; editing stays via MCP (the model is the source of truth).
+- Snapshot: regenerate after model changes / MAKE.
+- Coverage = the chosen `ASPECTS` / `SCOPE_MODULES` (default: code-bearing aspects).
+- For BL Java, `source_gen` is also readable; the corpus mainly adds the declarative aspects.
+
+See `docs/USAGE.md` for details and `docs/GOTCHAS.md` for the pitfalls.
