@@ -1306,6 +1306,10 @@ const $ = id => document.getElementById(id);
 let FINDINGS = [];
 let REF_TO_FILE = {};
 let TREE_DATA = null;
+let treePromise = null;
+let treeRendered = false;
+let findingsLoaded = false;
+let findingsRendered = false;
 let currentFinding = null;
 let lastFindingForBack = null;
 let activeSourceFilter = '';
@@ -1424,8 +1428,11 @@ function showTab(which) {
     $('tab' + w[0].toUpperCase() + w.slice(1)).classList.toggle('active', w === which);
     $(w + 'Panel').classList.toggle('hidden', w !== which);
   });
-  if (which === 'browse' && !TREE_DATA) loadTree();
-  if (which === 'findings' && !FINDINGS.length) loadFindings();
+  if (which === 'browse' && !treeRendered) loadTree();
+  if (which === 'findings') {
+    if (!findingsLoaded) loadFindings();
+    else if (!findingsRendered) renderFindings();
+  }
 }
 
 /* ---- Stats & Background Ref Index ---- */
@@ -1463,14 +1470,15 @@ async function preloadMeta() {
     const r = await (await fetch('/api/review')).json();
     if (r.findings && r.findings.length) {
       FINDINGS = r.findings;
+      findingsLoaded = true;
       updateFindCountBadge();
       populateFindingFilters();
+      if (activeTab === 'findings' && !findingsRendered) renderFindings();
     }
   } catch (e) {}
   try {
-    const t = await (await fetch('/api/tree')).json();
-    TREE_DATA = t;
-    buildRefIndex(t);
+    await ensureTreeData();
+    if (activeTab === 'browse' && !treeRendered) filterTree();
   } catch (e) {}
 }
 
@@ -1631,6 +1639,7 @@ function effSev(f) { return f.reviewSeverity || f.severity || 'P3'; }
 async function loadFindings() {
   const r = await (await fetch('/api/review')).json();
   FINDINGS = r.findings || [];
+  findingsLoaded = true;
   updateFindCountBadge();
   populateFindingFilters();
   if (!FINDINGS.length) {
@@ -1711,6 +1720,7 @@ function resetFindingFilters() {
 }
 
 function renderFindings() {
+  findingsRendered = true;
   const q = ($('ffQuery').value || '').trim().toLowerCase();
   const pat = $('ffPattern').value;
   const st = $('ffStatus').value;
@@ -2086,12 +2096,24 @@ function showDescription(f) {
 }
 
 /* ---- Browse Tree ---- */
-async function loadTree() {
-  if (!TREE_DATA) {
-    TREE_DATA = await (await fetch('/api/tree')).json();
-    buildRefIndex(TREE_DATA);
+function ensureTreeData() {
+  if (TREE_DATA) return Promise.resolve(TREE_DATA);
+  if (!treePromise) {
+    treePromise = fetch('/api/tree')
+      .then(r => r.json())
+      .then(t => {
+        TREE_DATA = t;
+        buildRefIndex(t);
+        return t;
+      })
+      .finally(() => { treePromise = null; });
   }
-  renderTree(TREE_DATA, '');
+  return treePromise;
+}
+
+async function loadTree() {
+  await ensureTreeData();
+  filterTree();
 }
 
 function filterTree() {
@@ -2100,6 +2122,7 @@ function filterTree() {
 }
 
 function renderTree(tree, q) {
+  treeRendered = true;
   const root = $('tree');
   root.innerHTML = '';
   let modCount = 0, rootCount = 0;
